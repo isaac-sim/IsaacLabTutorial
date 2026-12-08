@@ -15,6 +15,7 @@ from isaaclab.managers import SceneEntityCfg
 from isaaclab.managers import TerminationTermCfg as DoneTerm
 from isaaclab.utils.configclass import configclass
 from isaaclab.utils.noise import UniformNoiseCfg as Unoise
+
 from isaaclab_tasks.utils import preset
 
 from isaaclab_tutorial.tasks.velocity.mdp import events, observations, terminations
@@ -103,7 +104,9 @@ class ObservationsCfg:
         foot_height = ObsTerm(func=observations.foot_height_safe, params={"asset_cfg": _FOOT_BODY_CFG})
         foot_air_time = ObsTerm(func=observations.foot_air_time_safe, params={"sensor_cfg": _FOOT_SENSOR_CFG})
         foot_contact = ObsTerm(func=observations.foot_contact, params={"sensor_cfg": _FOOT_SENSOR_CFG})
-        foot_contact_forces = ObsTerm(func=observations.foot_contact_forces_safe, params={"sensor_cfg": _FOOT_SENSOR_CFG})
+        foot_contact_forces = ObsTerm(
+            func=observations.foot_contact_forces_safe, params={"sensor_cfg": _FOOT_SENSOR_CFG}
+        )
         head_pose_commands = ObsTerm(func=mdp.generated_commands, params={"command_name": "head_pose"})
         body_pose_commands = ObsTerm(func=mdp.generated_commands, params={"command_name": "body_pose"})
 
@@ -198,4 +201,6 @@ class TerminationsCfg:
 
     time_out = DoneTerm(func=mdp.time_out, time_out=True)
     fell_over = DoneTerm(func=mdp.bad_orientation, params={"limit_angle": math.radians(70.0)})
-    nan_state = DoneTerm(func=terminations.robot_state_is_nan, time_out=False, params={"sensor_names": ("contact_forces",)})
+    nan_state = DoneTerm(
+        func=terminations.robot_state_is_nan, time_out=False, params={"sensor_names": ("contact_forces",)}
+    )

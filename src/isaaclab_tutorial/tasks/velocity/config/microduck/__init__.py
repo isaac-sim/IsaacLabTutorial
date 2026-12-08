@@ -4,7 +4,7 @@
 
 import gymnasium as gym
 
-from .schedules import install_config_resolution
+from . import schedules  # noqa: F401
 
 
 def register_task(name, env_cfg, agent_cfg, *, symmetry_agent_cfg=None):
@@ -32,7 +32,6 @@ register_task("Balance", "BalanceEnvCfg", "BalancePPORunnerCfg")
 
 register_task("BalanceHead", "BalanceHeadEnvCfg", "BalanceHeadPPORunnerCfg")
 
-install_config_resolution()
 register_task("Track", "TrackingEnvCfg", "WalkPPORunnerCfg")
 
 register_task(

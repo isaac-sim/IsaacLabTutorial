@@ -7,6 +7,7 @@ Selecting ``presets=sim2real`` enables the physical randomization used for robot
 from __future__ import annotations
 
 import math
+from functools import partial
 from typing import Any
 
 import torch
@@ -21,18 +22,17 @@ from isaaclab.managers import ObservationTermCfg as ObsTerm
 from isaaclab.managers import RewardTermCfg as RewTerm
 from isaaclab.managers import SceneEntityCfg
 from isaaclab.managers import TerminationTermCfg as DoneTerm
-from isaaclab.physics import PhysicsEvent, PhysicsManager, PhysxAutoCfg
+from isaaclab.physics import PhysicsEvent, PhysxAutoCfg
 from isaaclab.scene import InteractiveSceneCfg
 from isaaclab.sensors import ContactSensorCfg
 from isaaclab.sim.utils import bind_physics_material, clone
 from isaaclab.utils.configclass import configclass
 from isaaclab.visualizers import VisualizerCfg
-from isaaclab_newton.physics import MJWarpSolverCfg, NewtonCfg, NewtonCollisionPipelineCfg
-from isaaclab_newton.physics.newton_manager_cfg import NewtonBuilderCfg
+from isaaclab_isaacsim.physics import PhysxCfg
+from isaaclab_isaacsim.sim.schemas import PhysxRigidBodyCfg
+from isaaclab_isaacsim.sim.spawners.materials import PhysxRigidBodyMaterialCfg
+from isaaclab_newton.physics import MJWarpSolverCfg, NewtonBuilderCfg, NewtonCfg, NewtonCollisionPipelineCfg
 from isaaclab_ov.physics import OvPhysxCfg
-from isaaclab_physx.physics import PhysxCfg
-from isaaclab_physx.sim.schemas import PhysxRigidBodyCfg
-from isaaclab_physx.sim.spawners.materials import PhysxRigidBodyMaterialCfg
 
 from isaaclab_tasks.utils import PresetCfg, preset
 
@@ -75,7 +75,6 @@ _TORSIONAL_FRICTION = 0.005
 _CONDIM = 3
 _SOLIMP = (0.7, 0.95, 0.0001, 0.5, 2.0)
 _SOLREF = (0.002, 1.5)
-_contact_model_registered = False
 
 
 # Bound to every collider so both backends see the same friction. PhysX also uses it as a compliant contact matching
@@ -152,9 +151,8 @@ class SupportSpawnCfg(sim_utils.CuboidCfg):
     torsional_friction_range: tuple[float, float] = (0.001, 0.005)
 
 
-def _initialize_contacts(_event: PhysicsEvent) -> None:
+def _initialize_contacts(sim, _event: PhysicsEvent) -> None:
     """Apply the workshop-validated contact model to every Newton shape."""
-    sim = sim_utils.SimulationContext.instance()
     builder = sim.get_or_create_backend(NewtonBuilderCfg(physics_cfg=sim.cfg.physics))
 
     vial_prim = sim.stage.GetPrimAtPath("/World/envs/env_0/Vial")
@@ -235,20 +233,11 @@ def configure_support_rolling_contacts(builder, rolling_range, torsional_range) 
             condim[index] = 6
 
 
-def _register_contact_model() -> None:
-    """Register the contact initializer once per process."""
-    global _contact_model_registered
-    if _contact_model_registered:
-        return
-    PhysicsManager.register_callback(
-        _initialize_contacts,
-        PhysicsEvent.MODEL_INIT,
-        name="so101_workshop_contact_model",
+def _register_contact_model(env, env_ids) -> None:
+    """Apply contact parameters when this environment builds its Newton model."""
+    env.sim.backend_manager.register_callback(
+        partial(_initialize_contacts, env.sim), PhysicsEvent.MODEL_INIT, name="so101_workshop_contact_model"
     )
-    _contact_model_registered = True
-
-
-_register_contact_model()
 
 
 def _remove_non_gripper_colliders(robot_prim: Any) -> None:
@@ -629,6 +618,8 @@ class EventsCfg:
             "operation": "abs",
         },
     )
+    contact_model = EventTerm(func=_register_contact_model, mode="prestartup")
+
     reset_from_dataset = EventTerm(
         func=mdp.ResetFromDataset,
         mode="reset",
@@ -762,7 +753,6 @@ class PhysicsCfg(PresetCfg):
             nconmax=200,
             cone="pyramidal",
             impratio=10.0,
-            update_data_interval=2,
             iterations=50,
             ls_iterations=50,
             use_mujoco_contacts=False,
