@@ -359,13 +359,12 @@ class _Generator:
         source_paths = [sources[index] for index in asset_ids if sources[index] is not None]
         if len(source_paths) != 1:
             raise RuntimeError("Expected exactly one SO-101 clone source for reset IK.")
+        # Isaac Lab 3.1 retains clone sources in environment-local coordinates.
         source = copy_newton_clone_source(source_paths[0])
-        origin = -self.env.scene.env_origins[0]
-        prototype_xform = wp.transform(wp.vec3(*origin.tolist()), wp.quat_identity())
         import newton
 
         prototype = newton.ModelBuilder(up_axis=source.up_axis)
-        prototype.add_builder(source, xform=prototype_xform)
+        prototype.add_builder(source)
         self.ik_model = prototype.finalize(device=str(self.device))
 
         body_names = [str(label).rsplit("/", 1)[-1] for label in self.ik_model.body_label]

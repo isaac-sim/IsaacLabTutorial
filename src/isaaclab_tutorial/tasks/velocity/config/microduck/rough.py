@@ -6,16 +6,17 @@
 """Blind rough walking using microduck_rl's gentle terrain recipe."""
 
 import trimesh
-from isaaclab_newton.sim.schemas import MujocoCollisionCfg
 
 import isaaclab.sim as sim_utils
 import isaaclab.terrains as terrain_gen
 from isaaclab.managers import CurriculumTermCfg
 from isaaclab.sensors import RayCasterCfg, patterns
 from isaaclab.utils import configclass
+from isaaclab_newton.sim.schemas import MujocoCollisionCfg
+
+from isaaclab_tutorial.tasks.velocity.mdp.curriculums import microduck_terrain_levels
 
 from .walking import CurriculumCfg, WalkingSceneCfg, _schedule
-from isaaclab_tutorial.tasks.velocity.mdp.curriculums import microduck_terrain_levels
 
 
 class MicroDuckTerrainImporter(terrain_gen.TerrainImporter):

@@ -13,7 +13,7 @@ authors = [
 ]
 requires-python = ">=3.12,<3.13"
 dependencies = [
-    "isaaclab==3.0.0",
+    "isaaclab==3.1.0",
     "torch==2.11.0",
     "torchvision==0.26.0",
 ]
@@ -27,8 +27,8 @@ view-so101-resets = "isaaclab_tutorial.tasks.place_vial.reset.generator:view_mai
 
 [project.optional-dependencies]
 leapp = ["leapp==0.7.2"]
-ovphysx = ["ovphysx"]
-ovrtx = ["ovrtx==0.5.0.377615", "ovstage==0.1.1.355824"]
+ovphysx = ["isaaclab[ovphysx]"]
+ovrtx = ["isaaclab[ovrtx]"]
 video = ["isaaclab[video]"]
 viser = ["isaaclab[viser]"]
 # Temporary compatibility pin: Isaac Lab's logger calls wandb.util.generate_id,
@@ -42,7 +42,7 @@ dev = ["codespell>=2.4", "pre-commit>=4.2", "pytest>=8.3", "ruff>=0.11"]
 environments = ["sys_platform == 'linux' and platform_machine == 'x86_64'", "sys_platform == 'win32' and platform_machine == 'AMD64'", "sys_platform == 'linux' and platform_machine == 'aarch64'"]
 
 [tool.uv.sources]
-isaaclab = { git = "https://github.com/isaac-sim/IsaacLab.git", branch = "release/3.0.0", subdirectory = "tools/wheel_builder" }
+isaaclab = { git = "https://github.com/isaac-sim/IsaacLab.git", branch = "release/3.1.0", subdirectory = "tools/wheel_builder" }
 ovphysx = { index = "nvidia" }
 ovrtx = { index = "nvidia" }
 torch = { index = "pytorch-cu130" }
@@ -83,7 +83,7 @@ section-order = [
 ]
 
 [tool.ruff.lint.isort.sections]
-isaaclab = ["isaaclab", "isaaclab_newton", "isaaclab_ov", "isaaclab_physx"]
+isaaclab = ["isaaclab", "isaaclab_isaacsim", "isaaclab_newton", "isaaclab_ov"]
 "isaaclab-rl" = ["isaaclab_rl"]
 "isaaclab-tasks" = ["isaaclab_tasks"]
 "isaaclab-assets" = ["isaaclab_assets"]
@@ -92,6 +92,9 @@ isaaclab = ["isaaclab", "isaaclab_newton", "isaaclab_ov", "isaaclab_physx"]
 "**/__init__.py" = ["F401", "F403"]
 "**/__init__.pyi" = ["F401", "F403"]
 "scripts/**/*.py" = ["E402"]
+
+[tool.ruff.lint.flake8-bugbear]
+extend-immutable-calls = ["isaaclab.managers.SceneEntityCfg"]
 
 [tool.ruff.format]
 docstring-code-format = true

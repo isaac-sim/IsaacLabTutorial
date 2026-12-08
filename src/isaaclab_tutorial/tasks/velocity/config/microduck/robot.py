@@ -5,15 +5,12 @@
 """The regular Microduck asset, assembled in the robot lesson."""
 
 import isaaclab.sim as sim_utils
+from isaaclab.actuators import BamActuatorCfg
 from isaaclab.assets import ArticulationCfg
 from isaaclab.utils.assets import ISAACLAB_NUCLEUS_DIR
 from isaaclab_newton.sim.schemas import NewtonArticulationCfg
 
-from isaaclab_tutorial.tasks.velocity.config.microduck.bam import install
-from isaaclab_tutorial.tasks.velocity.config.microduck.bam.bam_cfg import BamActuatorCfg
-from isaaclab_tutorial.tasks.velocity.config.microduck.bam.xl330 import XL330_MOTOR_CFG
-
-install()
+from isaaclab_tutorial.tasks.velocity.config.microduck.xl330 import XL330_MOTOR_CFG
 
 MICRODUCK_JOINT_NAMES = [
     "left_hip_yaw",
