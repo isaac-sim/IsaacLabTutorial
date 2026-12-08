@@ -13,8 +13,8 @@ The [Getting Started With Isaac Lab](https://docs.nvidia.com/learning/physical-a
 course walks through both tasks in **Train a Robot Arm** and **Train a
 Microduck**.
 
-The Isaac Lab 3.0 documentation also includes a [walkthrough of SO-101 vial
-placement](https://isaac-sim.github.io/IsaacLab/v3.0.0/source/isaaclab/tutorial.html).
+The Isaac Lab 3.1 documentation also includes a [walkthrough of SO-101 vial
+placement](https://isaac-sim.github.io/IsaacLab/release/3.1.0/source/isaaclab/tutorial.html).
 
 ## Setup
 

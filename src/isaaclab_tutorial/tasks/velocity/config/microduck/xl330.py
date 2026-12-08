@@ -5,7 +5,7 @@
 
 """Fitted motor parameters for the Dynamixel XL330 servo."""
 
-from .bam_cfg import BamMotorCfg
+from isaaclab.actuators import BamMotorCfg
 
 XL330_MOTOR_CFG = BamMotorCfg(
     model="m6",

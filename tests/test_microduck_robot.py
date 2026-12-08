@@ -9,7 +9,7 @@ def test_joint_order_matches_policy_actions():
     leg = ["hip_yaw", "hip_roll", "hip_pitch", "knee", "ankle"]
     head = ["neck_pitch", "head_pitch", "head_yaw", "head_roll"]
     expected = [f"left_{joint}" for joint in leg] + head + [f"right_{joint}" for joint in leg]
-    assert robot.MICRODUCK_JOINT_NAMES == expected
+    assert expected == robot.MICRODUCK_JOINT_NAMES
 
 
 def test_robot_uses_walking_asset():

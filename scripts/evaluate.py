@@ -12,7 +12,6 @@ import warp as wp
 
 wp.config.enable_backward = False
 
-from importlib.metadata import version
 
 import gymnasium as gym
 import torch
@@ -25,7 +24,7 @@ from isaaclab.utils import to_dict
 from isaaclab.utils.configclass import configclass
 from isaaclab.utils.math import quat_apply_inverse, yaw_quat
 
-from isaaclab_rl.rsl_rl import RslRlVecEnvWrapper, handle_deprecated_rsl_rl_cfg
+from isaaclab_rl.rsl_rl import RslRlVecEnvWrapper
 
 from isaaclab_tasks.utils import resolve_task_config
 
@@ -345,7 +344,9 @@ def main():
         env = RslRlVecEnvWrapper(raw, clip_actions=agent_cfg.clip_actions)
         try:
             simulation = raw.unwrapped
-            commands = torch.tensor(list(cases.values()), device=simulation.device).repeat_interleave(args.trials, dim=0)
+            commands = torch.tensor(list(cases.values()), device=simulation.device).repeat_interleave(
+                args.trials, dim=0
+            )
             term = simulation.command_manager.get_term("base_velocity")
             term.vel_command_b[:] = commands
             term.is_standing_env[:] = False
@@ -355,7 +356,7 @@ def main():
             if args.agent == "policy":
                 runner = OnPolicyRunner(
                     env,
-                    to_dict(handle_deprecated_rsl_rl_cfg(agent_cfg, version("rsl-rl-lib"))),
+                    to_dict(agent_cfg),
                     log_dir=None,
                     device=simulation.device,
                 )

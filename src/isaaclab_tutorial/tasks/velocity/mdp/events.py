@@ -11,7 +11,7 @@ from typing import TYPE_CHECKING
 
 import torch
 
-from isaaclab_tutorial.tasks.velocity.config.microduck.bam.bam_cfg import BamActuatorCfg
+from isaaclab.actuators import BamActuatorCfg
 from isaaclab.actuators.newton import read_group_parameter, write_group_parameter
 from isaaclab.managers import SceneEntityCfg
 
@@ -45,11 +45,11 @@ def randomize_bam_friction(
     for name, actuator_cfg in asset.cfg.actuators.items():
         if not isinstance(actuator_cfg, BamActuatorCfg):
             continue
-        num_group_joints = read_group_parameter(asset.actuators, name, "controller", "friction_scale").shape[1]
+        num_group_joints = read_group_parameter(asset.actuators, name, "drive", "friction_scale").shape[1]
         write_group_parameter(
             asset.actuators,
             name,
-            "controller",
+            "drive",
             "friction_scale",
             values=scales.expand(len(env_ids), num_group_joints),
             env_ids=env_ids,

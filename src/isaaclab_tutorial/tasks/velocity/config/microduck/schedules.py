@@ -15,6 +15,7 @@ from omegaconf import OmegaConf
 
 from isaaclab_tasks.utils import hydra
 
+
 def _scale_multi_gpu(steps: int, ngpus: int | None, nnodes: int | None) -> int:
     """Scale a sample milestone by total ranks, or an explicit paired GPU/node override."""
     if ngpus is None and nnodes is None:

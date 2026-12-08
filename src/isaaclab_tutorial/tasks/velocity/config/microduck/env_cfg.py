@@ -7,11 +7,6 @@
 
 import math
 
-from isaaclab_tutorial.tasks.velocity.mdp.commands import MicroDuckRoughVelocityCommand, MicroDuckVelocityCommand
-
-from .rough import MicroDuckRoughCurriculumCfg, MicroDuckRoughSceneCfg, MicroDuckTerrainImporter, rough_terrain_generator
-from .walking import CurriculumCfg, RewardsCfg, WalkingSceneCfg, _schedule
-
 from isaaclab.envs import ManagerBasedRLEnvCfg
 from isaaclab.envs.mdp import action_rate_l2
 from isaaclab.managers import RewardTermCfg as Reward
@@ -22,11 +17,18 @@ from isaaclab.visualizers import VisualizerCfg
 from isaaclab_newton.physics import MJWarpSolverCfg, NewtonCfg, NewtonCollisionPipelineCfg, NewtonShapeCfg
 
 from isaaclab_tutorial.tasks.velocity.mdp import rewards
-
-from .managers import EventsCfg, ObservationsCfg, TerminationsCfg
+from isaaclab_tutorial.tasks.velocity.mdp.commands import MicroDuckRoughVelocityCommand, MicroDuckVelocityCommand
 
 from .control import ActionsCfg, CommandsCfg
+from .managers import EventsCfg, ObservationsCfg, TerminationsCfg
+from .rough import (
+    MicroDuckRoughCurriculumCfg,
+    MicroDuckRoughSceneCfg,
+    MicroDuckTerrainImporter,
+    rough_terrain_generator,
+)
 from .scene import DuckSceneCfg
+from .walking import CurriculumCfg, RewardsCfg, WalkingSceneCfg, _schedule
 
 
 @configclass

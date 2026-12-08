@@ -35,7 +35,10 @@ def test_invalid_terminal_state_keeps_other_trials():
         num_envs=3,
         device="cpu",
         step_dt=0.02,
-        scene={"robot": robot, "contact_forces": SimpleNamespace(data=SimpleNamespace(current_contact_time=wrap(torch.ones(3, 2))))},
+        scene={
+            "robot": robot,
+            "contact_forces": SimpleNamespace(data=SimpleNamespace(current_contact_time=wrap(torch.ones(3, 2)))),
+        },
         command_manager=SimpleNamespace(get_command=lambda _: torch.zeros(3, 3)),
         action_manager=SimpleNamespace(action=torch.zeros(3, 14), prev_action=torch.zeros(3, 14)),
         reset_terminated=torch.tensor([True, True, False]),

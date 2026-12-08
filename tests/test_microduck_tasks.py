@@ -81,7 +81,8 @@ def test_matched_comparison_uses_the_same_symmetry_runner():
 def test_comparison_can_disable_curriculum_without_losing_runner_schedules(task, monkeypatch):
     monkeypatch.setenv("WORLD_SIZE", "2")
     env, agent = resolve_task_config(
-        f"Course-Microduck-{task}-v0", "rsl_rl_with_symmetry_cfg_entry_point",
+        f"Course-Microduck-{task}-v0",
+        "rsl_rl_with_symmetry_cfg_entry_point",
         overrides=["env.curriculum=null", "agent.algorithm.learning_rate=0.0001"],
     )
     assert env.curriculum is None
@@ -90,12 +91,17 @@ def test_comparison_can_disable_curriculum_without_losing_runner_schedules(task,
     assert agent.algorithm.learning_rate == 0.0001
     assert agent.algorithm.symmetry_cfg.use_data_augmentation is True
 
+
 def test_rough_terrain_adds_height_sensors_for_the_critic():
     rough = config("Course-Microduck-Rough-v0")
     assert set(rough.scene.terrain.terrain_generator.sub_terrains) == {
-        "flat", "pyramid_stairs", "random_grid", "pyramid_slope"
+        "flat",
+        "pyramid_stairs",
+        "random_grid",
+        "pyramid_slope",
     }
     assert rough.observations.critic.foot_height.params["height_sensor_names"] == (
-        "left_foot_height", "right_foot_height"
+        "left_foot_height",
+        "right_foot_height",
     )
     assert to_dict(rough.observations.policy) == to_dict(config("Course-Microduck-Walk-v0").observations.policy)

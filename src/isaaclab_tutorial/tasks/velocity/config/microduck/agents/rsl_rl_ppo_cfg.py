@@ -5,14 +5,14 @@
 
 """MicroDuck PPO configuration."""
 
-from isaaclab_rl.rsl_rl import RslRlSymmetryCfg
+from isaaclab.utils.configclass import configclass
+
+from isaaclab_rl.rsl_rl import RslRlMLPModelCfg, RslRlOnPolicyRunnerCfg, RslRlPpoAlgorithmCfg, RslRlSymmetryCfg
+
 from isaaclab_tasks.utils import preset
 
 from isaaclab_tutorial.tasks.velocity.mdp.symmetry import compute_symmetric_states
 
-from isaaclab.utils.configclass import configclass
-
-from isaaclab_rl.rsl_rl import RslRlMLPModelCfg, RslRlOnPolicyRunnerCfg, RslRlPpoAlgorithmCfg
 
 @configclass
 class BalancePPORunnerCfg(RslRlOnPolicyRunnerCfg):
@@ -61,7 +61,9 @@ class WalkPPORunnerCfg(BalancePPORunnerCfg):
 
 @configclass
 class SymmetricWalkPPORunnerCfg(WalkPPORunnerCfg):
-    experiment_name = preset(default="course_microduck_walk_symmetry", backlash="course_microduck_walk_backlash_symmetry")
+    experiment_name = preset(
+        default="course_microduck_walk_symmetry", backlash="course_microduck_walk_backlash_symmetry"
+    )
 
     def __post_init__(self):
         self.algorithm.symmetry_cfg = RslRlSymmetryCfg(

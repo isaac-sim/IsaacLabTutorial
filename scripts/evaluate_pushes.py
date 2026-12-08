@@ -8,7 +8,6 @@ import json
 import math
 import os
 import sys
-from importlib.metadata import version
 from pathlib import Path
 
 if "--video" in sys.argv:
@@ -27,7 +26,7 @@ from isaaclab.utils import to_dict
 from isaaclab.utils.configclass import configclass
 from isaaclab.utils.math import quat_apply_inverse
 
-from isaaclab_rl.rsl_rl import RslRlVecEnvWrapper, handle_deprecated_rsl_rl_cfg
+from isaaclab_rl.rsl_rl import RslRlVecEnvWrapper
 
 from isaaclab_tasks.utils import resolve_task_config
 
@@ -68,7 +67,9 @@ class PushMetrics(Metrics):
                 "time_s": elapsed,
                 "speed_m_s": float(speed[0]) if active[0] and torch.isfinite(speed[0]) else None,
                 "trunk_tilt_deg": float(tilt[0]) if active[0] and torch.isfinite(tilt[0]) else None,
-                "actions_rad": [v if math.isfinite(v) else None for v in simulation.action_manager.action[0].cpu().tolist()],
+                "actions_rad": [
+                    v if math.isfinite(v) else None for v in simulation.action_manager.action[0].cpu().tolist()
+                ],
                 "first_episode_active": bool(active[0]),
                 "terminated": bool(simulation.reset_terminated[0]),
             }
@@ -157,7 +158,7 @@ def main():
         assert cfg.scene.robot.spawn.fix_root_link is not True
         runner = OnPolicyRunner(
             env,
-            to_dict(handle_deprecated_rsl_rl_cfg(agent_cfg, version("rsl-rl-lib"))),
+            to_dict(agent_cfg),
             log_dir=None,
             device=simulation.device,
         )
@@ -218,7 +219,9 @@ def main():
                         "mean_recovery_window_end_s": float(metrics.recovery[group][recovered].mean())
                         if recovered.any()
                         else None,
-                        "max_trunk_tilt_deg": float(metrics.peak_tilt[group][torch.isfinite(metrics.peak_tilt[group])].max())
+                        "max_trunk_tilt_deg": float(
+                            metrics.peak_tilt[group][torch.isfinite(metrics.peak_tilt[group])].max()
+                        )
                         if torch.isfinite(metrics.peak_tilt[group]).any()
                         else None,
                     }

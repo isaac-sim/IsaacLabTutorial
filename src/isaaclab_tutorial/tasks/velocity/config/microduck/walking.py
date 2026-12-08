@@ -15,17 +15,18 @@ from isaaclab.managers import SceneEntityCfg
 from isaaclab.utils import clone, replace
 from isaaclab.utils.assets import ISAACLAB_NUCLEUS_DIR
 from isaaclab.utils.configclass import configclass
+
 from isaaclab_tasks.utils import preset
 
 from isaaclab_tutorial.tasks.velocity.mdp import rewards
 from isaaclab_tutorial.tasks.velocity.mdp.curriculums import staged_value
 
 from .managers import (
-    _backlash_preset,
     _FOOT_BODY_CFG,
     _FOOT_SENSOR_CFG,
     _SERVO_JOINT_CFG,
     _TRUNK_BODY_CFG,
+    _backlash_preset,
 )
 from .robot import MICRODUCK_CFG, MICRODUCK_JOINT_NAMES
 from .scene import DuckSceneCfg
