@@ -39,6 +39,7 @@ wandb = ["isaaclab[wandb]", "wandb==0.26.1"]
 dev = ["codespell>=2.4", "pre-commit>=4.2", "pytest>=8.3", "ruff>=0.11"]
 
 [tool.uv]
+exclude-dependencies = ["orjson"]
 environments = ["sys_platform == 'linux' and platform_machine == 'x86_64'", "sys_platform == 'win32' and platform_machine == 'AMD64'", "sys_platform == 'linux' and platform_machine == 'aarch64'"]
 
 [tool.uv.sources]
