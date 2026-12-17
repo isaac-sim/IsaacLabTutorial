@@ -75,7 +75,6 @@ def export(checkpoint: Path, output: Path, camera_model: dict | None = None, dev
         camera_model=camera_model,
         calibrated_capture=calibrated,
         retina=dict(fov_deg=retina["fov_deg"], cmf_a_deg=retina["cmf_a_deg"], resolution=retina["resolution"]),
-        instruction=run["instructions"][0],
         source_sha256=hashlib.sha256(checkpoint.read_bytes()).hexdigest(),
         source_checkpoint=checkpoint.name,
         dino={name: run["dino"][name] for name in ("checkpoint", "revision", "num_layers")},
@@ -107,13 +106,7 @@ def export(checkpoint: Path, output: Path, camera_model: dict | None = None, dev
             rgb.random_(0, 256, generator=generator)
             retina = dense.retina(rgb, proprio[:, GAZE] * dense.field_radius_deg)
             tokens = dense.policy.encoder(retina)
-            expected = original(
-                dict(
-                    proprio=proprio,
-                    vision=tokens,
-                    instruction=torch.zeros(1, 1, dtype=torch.long, device=device),
-                )
-            )
+            expected = original(dict(proprio=proprio, vision=tokens))
             candidates = dict(
                 original_actor=dense.policy(proprio, retina),
                 camera=camera_runtime.run_policy({"policy/proprio": proprio, "policy/rgb": rgb})["policy/action"],

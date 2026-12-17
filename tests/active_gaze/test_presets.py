@@ -87,7 +87,8 @@ def test_resume_rejects_a_different_policy_action_chunk_or_dino_exit_layer():
 
     from isaaclab_tutorial.active_gaze import TASK_ID
 
-    assert "chunking" in enumerate_task_presets(TASK_ID)[PresetTarget.DOMAIN]
+    names = set(enumerate_task_presets(TASK_ID)[PresetTarget.DOMAIN])
+    assert {"numbered", "nearest", "cnn", "chunking", "sim2real"} <= names and "dino_language" not in names
     env, agent, saved = saved_run(["presets=chunking,no_gaze_supervision"])
     restored, restored_agent, _ = compose(saved=saved)
     assert restored_agent.to_dict() == agent.to_dict()
@@ -95,7 +96,12 @@ def test_resume_rejects_a_different_policy_action_chunk_or_dino_exit_layer():
     with pytest.raises(ValueError, match="action_chunk_size"):
         compose(["agent.algorithm.action_chunk_size=2"], saved)
     with pytest.raises(ValueError, match="policy"):
-        compose(["presets=dino_language"], saved)
-    _, _, language = saved_run(["presets=dino_language"])
+        compose(["presets=chunking,no_gaze_supervision,cnn"], saved)
+    # The early exit is saved with the run, and a run keeps the layers it trained on.
+    _, _, early = saved_run(["env.observations.vision.tokens.params.num_layers=6"])
+    assert (
+        early["dino"]["num_layers"] == 6
+        and compose(saved=early)[0].observations.vision.tokens.params["num_layers"] == 6
+    )
     with pytest.raises(ValueError, match="exit layer"):
-        compose(["env.observations.vision.tokens.params.num_layers=6"], language)
+        compose(["env.observations.vision.tokens.params.num_layers=4"], early)

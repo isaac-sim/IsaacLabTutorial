@@ -1,18 +1,16 @@
-"""Native RSL-RL feedforward actor with the CoRL language/vision readout."""
+"""RSL-RL feedforward actor that reads frozen vision tokens through a trainable attention readout."""
 
 import torch
 from rsl_rl.models import MLPModel
 
-from .fusion import LanguageVisionFusion
-from .language import instruction_table, trim_instruction_padding
+from .readout import VisionReadout
 
 
-class LanguageVisionActor(MLPModel):
-    """Frozen retinal tokens and instruction tokens, trainable fusion and motor/gaze MLP.
+class VisionActor(MLPModel):
+    """Frozen retinal tokens through a trainable readout, then a motor and gaze MLP with proprioception.
 
-    Only proprioception is empirically normalized. The instruction integer is a
-    lookup index, never a numeric MLP feature. Privileged and oracle groups are
-    excluded explicitly. Frozen DINO runs in the environment observation term.
+    Only proprioception is empirically normalized. Privileged and teacher groups are excluded explicitly. The frozen
+    encoder runs in the environment's observation term.
     """
 
     def __init__(
@@ -22,34 +20,24 @@ class LanguageVisionActor(MLPModel):
         obs_set,
         output_dim,
         *,
-        instructions,
-        instruction_table_path=None,
-        language_device="cpu",
-        fusion_dim=128,
-        fusion_width=256,
-        fusion_heads=4,
-        fusion_blocks=2,
+        readout_dim=128,
+        readout_width=256,
+        readout_heads=4,
+        readout_blocks=2,
         spatial_channels=4,
         extrinsics_head=False,
         **kwargs,
     ):
-        self.fusion_dim = fusion_dim
-        self.instructions = tuple(instructions)
-        saved = instruction_table(self.instructions, path=instruction_table_path, device=language_device)
+        self.readout_dim = readout_dim
         super().__init__(obs, obs_groups, obs_set, output_dim, **kwargs)
-        features, padding = trim_instruction_padding(saved["features"], saved["padding"])
-        self.register_buffer("language_features", features)
-        self.register_buffer("language_padding", padding)
-        self.fusion = LanguageVisionFusion(
+        self.readout = VisionReadout(
             obs["vision"].shape[-1],
-            self.language_features.shape[-1],
             obs["vision"].shape[-2],
-            self.language_features.shape[-2],
-            width=fusion_width,
-            heads=fusion_heads,
-            blocks=fusion_blocks,
+            width=readout_width,
+            heads=readout_heads,
+            blocks=readout_blocks,
             spatial_channels=spatial_channels,
-            output_dim=fusion_dim,
+            output_dim=readout_dim,
         )
         self.extrinsics_head = None
         self.extrinsics_prediction = None
@@ -61,34 +49,27 @@ class LanguageVisionActor(MLPModel):
             torch.nn.init.zeros_(self.extrinsics_head[-1].bias)
 
     def _get_obs_dim(self, obs, obs_groups, obs_set):
-        if set(obs_groups[obs_set]) != {"proprio", "vision", "instruction"}:
-            raise ValueError("Actor inputs must be proprio, vision, instruction only.")
-        if obs["vision"].ndim != 3 or obs["instruction"].shape[-1] != 1:
-            raise ValueError("Expected spatial vision tokens and one instruction lookup index.")
+        if set(obs_groups[obs_set]) != {"proprio", "vision"}:
+            raise ValueError("Actor inputs must be proprio and vision only.")
+        if obs["vision"].ndim != 3:
+            raise ValueError("Expected (batch, tokens, channels) vision tokens.")
         return ["proprio"], obs["proprio"].shape[-1]
 
     def _get_latent_dim(self):
-        return self.obs_dim + self.fusion_dim
+        return self.obs_dim + self.readout_dim
 
     def get_latent(self, obs, masks=None, hidden_state=None):
-        indices = obs["instruction"].squeeze(-1).long()
-        features = self.language_features.index_select(0, indices)
-        padding = self.language_padding.index_select(0, indices)
-        visual = self.fusion(obs["vision"], features, padding)
-        latent = torch.cat((super().get_latent(obs), visual), dim=-1)
+        latent = torch.cat((super().get_latent(obs), self.readout(obs["vision"])), dim=-1)
         if self.extrinsics_head is not None:
             self.extrinsics_prediction = self.extrinsics_head(latent)
         return latent
 
-    def get_extra_state(self):
-        return self.instructions
-
-    def set_extra_state(self, state):
-        if tuple(state) != self.instructions:
-            raise ValueError("Checkpoint instruction vocabulary does not match the task.")
-
     def as_jit(self):
-        raise NotImplementedError("Use the example play entry point for the full DINO/fusion pipeline.")
+        raise NotImplementedError(
+            "Export the encoder, readout and MLP together with the active-gaze deployment export."
+        )
 
     def as_onnx(self, verbose=False):
-        raise NotImplementedError("Use the example play entry point for the full DINO/fusion pipeline.")
+        raise NotImplementedError(
+            "Export the encoder, readout and MLP together with the active-gaze deployment export."
+        )

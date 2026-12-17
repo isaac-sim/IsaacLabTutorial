@@ -274,8 +274,11 @@ def test_export_rejects_chunked_actor_before_loading_weights(tmp_path):
 
     from isaaclab_tutorial.active_gaze.deployment.model import load_policy
 
-    run = dict(policy="dino_language", retina=dict(resolution=128), action_chunk_size=3)
+    run = dict(policy="dino", retina=dict(resolution=128), action_chunk_size=3)
     (tmp_path / "run.json").write_text(json.dumps(run))
-    (tmp_path / "agent.json").write_text(json.dumps({"obs_groups": {"actor": ["proprio", "vision", "instruction"]}}))
+    (tmp_path / "agent.json").write_text(json.dumps({"obs_groups": {"actor": ["proprio", "vision"]}}))
     with pytest.raises(ValueError, match="single-step actions"):
+        load_policy(tmp_path / "model.pt", pinhole(), "cpu")
+    (tmp_path / "run.json").write_text(json.dumps(run | dict(policy="cnn", action_chunk_size=1)))
+    with pytest.raises(ValueError, match="DINO policy"):
         load_policy(tmp_path / "model.pt", pinhole(), "cpu")

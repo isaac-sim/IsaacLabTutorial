@@ -1,8 +1,9 @@
 """PPO agents of the active-gaze task, with gaze supervision by the teacher.
 
-Presets: ``no_gaze_supervision`` turns the teacher's gaze loss off, ``chunking`` makes each decision a plan of three
+The default actor reads frozen foveated DINO tokens of the retina; ``cnn`` selects a CNN on the retina's image. Other
+presets: ``no_gaze_supervision`` turns the teacher's gaze loss off, ``chunking`` makes each decision a plan of three
 control actions, ``finetune`` lowers the learning rate to warm-start from a checkpoint, and ``sim2real`` adds the
-extrinsics head to the language agent.
+extrinsics head to the DINO actor.
 """
 
 from isaaclab.utils import configclass
@@ -11,8 +12,10 @@ from isaaclab_rl.rsl_rl import RslRlCNNModelCfg, RslRlMLPModelCfg, RslRlOnPolicy
 
 from isaaclab_tasks.utils import PresetCfg, preset
 
-from .language import INSTRUCTIONS
-from .learning.config import LanguageVisionActorCfg
+from .learning.config import VisionActorCfg
+
+ACTION_DISTRIBUTION = RslRlMLPModelCfg.GaussianDistributionCfg(init_std=0.2, std_type="log", std_range=(0.05, 0.3))
+"""The action distribution of both actors."""
 
 
 @configclass
@@ -49,7 +52,10 @@ class ExtrinsicsPPOCfg(GazeSupervisedPPOCfg):
 
 @configclass
 class ActiveGazePPORunnerCfg(RslRlOnPolicyRunnerCfg):
-    """A CNN actor on the retina, proprioception and gaze; an MLP critic on the full state."""
+    """An actor on frozen DINO tokens of the retina and proprioception with the gaze; an MLP critic on the full state.
+
+    The extrinsics head and its loss come with ``sim2real``.
+    """
 
     seed = 42
     # Keeps the rollout near the same control horizon when each decision plans three actions.
@@ -61,9 +67,19 @@ class ActiveGazePPORunnerCfg(RslRlOnPolicyRunnerCfg):
     experiment_name = "so101_vial_active_gaze"
     max_iterations = 5000
     save_interval = 100
-    obs_groups = {"actor": ["scene_rgb", "proprioception", "gaze"], "critic": ["critic"]}
-    algorithm = GazeSupervisedPPOCfg()
+    obs_groups = {"actor": ["proprio", "vision"], "critic": ["critic"]}
+    algorithm = preset(
+        default=GazeSupervisedPPOCfg(use_mixed_precision=True), sim2real=ExtrinsicsPPOCfg(use_mixed_precision=True)
+    )
     critic = RslRlMLPModelCfg(hidden_dims=[256, 256, 128], activation="elu", obs_normalization=True)
+    actor = VisionActorCfg(distribution_cfg=ACTION_DISTRIBUTION, extrinsics_head=preset(default=False, sim2real=True))
+
+
+@configclass
+class CnnPPORunnerCfg(ActiveGazePPORunnerCfg):
+    """A CNN actor on the retina's image and proprioception with the gaze."""
+
+    algorithm = GazeSupervisedPPOCfg()
     actor = RslRlCNNModelCfg(
         cnn_cfg=RslRlCNNModelCfg.CNNCfg(
             output_channels=[16, 32, 32], kernel_size=[5, 3, 3], stride=[2, 2, 2], activation="elu"
@@ -71,34 +87,13 @@ class ActiveGazePPORunnerCfg(RslRlOnPolicyRunnerCfg):
         hidden_dims=[256, 128],
         activation="elu",
         obs_normalization=True,
-        distribution_cfg=RslRlCNNModelCfg.GaussianDistributionCfg(init_std=0.2, std_type="log", std_range=(0.05, 0.3)),
+        distribution_cfg=ACTION_DISTRIBUTION,
     )
-
-
-@configclass
-class LanguageActorCfg(LanguageVisionActorCfg):
-    instructions = INSTRUCTIONS
-    distribution_cfg = ActiveGazePPORunnerCfg().actor.distribution_cfg
-    extrinsics_head: bool = preset(default=False, sim2real=True)
-
-
-@configclass
-class LanguagePPORunnerCfg(ActiveGazePPORunnerCfg):
-    """A frozen-DINO and language actor; the extrinsics head and its loss come with ``sim2real``."""
-
-    actor = LanguageActorCfg()
-    algorithm = preset(
-        default=GazeSupervisedPPOCfg(use_mixed_precision=True), sim2real=ExtrinsicsPPOCfg(use_mixed_precision=True)
-    )
-    obs_groups = {"actor": ["proprio", "vision", "instruction"], "critic": ["critic"]}
 
 
 @configclass
 class ActiveGazeAgentCfg(PresetCfg):
-    """Agents for the presets of :class:`~.env_cfg.ActiveGazeEnvCfg`, selected by the same names: the CNN agent for
-    both goals, and the DINO and language agent for ``dino_language``."""
+    """The agent of either goal: the DINO actor, or the CNN actor with ``cnn``."""
 
-    nearest = ActiveGazePPORunnerCfg()
-    numbered = nearest
-    dino_language = LanguagePPORunnerCfg()
-    default = numbered
+    default = ActiveGazePPORunnerCfg()
+    cnn = CnnPPORunnerCfg()

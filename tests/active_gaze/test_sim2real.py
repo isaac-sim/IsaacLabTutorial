@@ -26,8 +26,8 @@ def test_pose_metrics_remain_accurate_under_mixed_precision():
 
 def test_sim2real_adds_camera_randomization_and_extrinsics_labels_but_keeps_the_eye_and_actor_inputs():
     # The tutorial's own sim2real preset also retunes arm action scales and rewards; this covers what active gaze adds.
-    base, base_agent, _ = compose(["presets=dino_language"])
-    varied, varied_agent, _ = compose(["presets=dino_language,sim2real"])
+    base, base_agent, _ = compose(["presets=numbered"])
+    varied, varied_agent, _ = compose(["presets=numbered,sim2real"])
     # The gaze changes only in where its teacher takes the camera's mount from.
     assert base.actions.gaze.to_dict() == varied.actions.gaze.replace(mount="fixed").to_dict()
     assert base.scene.eye.to_dict() == varied.scene.eye.to_dict()
@@ -40,15 +40,20 @@ def test_sim2real_adds_camera_randomization_and_extrinsics_labels_but_keeps_the_
     assert varied.observations.vision.tokens.params["photometric"]
     assert not hasattr(base_agent.algorithm, "extrinsics_weight") and not base_agent.actor.extrinsics_head
     assert varied_agent.algorithm.extrinsics_weight == 0.05 and varied_agent.actor.extrinsics_head
+    # The CNN actor has no extrinsics head, so it gets the randomization without the labels.
+    cnn, cnn_agent, _ = compose(["presets=numbered,cnn,sim2real"])
+    assert "camera_mount" in vars(cnn.events) and cnn.observations.extrinsics is None
+    assert cnn.observations.vision.image.params["photometric"]
+    assert not hasattr(cnn_agent.algorithm, "extrinsics_weight")
 
 
 def test_resumed_fine_tune_keeps_the_saved_overrides_without_mutating_them():
-    saved = dict(overrides=["presets=dino_language,sim2real"], policy="dino_language", action_chunk_size=1)
+    saved = dict(overrides=["presets=numbered,sim2real"], policy="dino", action_chunk_size=1)
     before = deepcopy(saved)
-    env, agent, recipe = compose(["presets=dino_language,sim2real,finetune"], saved)
+    env, agent, recipe = compose(["presets=numbered,sim2real,finetune"], saved)
     assert "camera_mount" in vars(env.events)
     assert agent.finetune and agent.algorithm.learning_rate == 3e-5
-    assert recipe == ["presets=dino_language,sim2real,finetune"]
+    assert recipe == ["presets=numbered,sim2real,finetune"]
     assert saved == before
 
 
@@ -147,47 +152,27 @@ def test_photometric_variation_keeps_unseen_samples_black_and_resets_per_environ
         assert torch.equal(value[0], first[name])
 
 
-def make_actor(tmp_path, head):
-    from isaaclab_tutorial.active_gaze.learning.language import COSMOS_MODEL, COSMOS_REVISION
-    from isaaclab_tutorial.active_gaze.learning.models import LanguageVisionActor
+def make_actor(head):
+    from isaaclab_tutorial.active_gaze.learning.models import VisionActor
 
-    path = tmp_path / "instructions.pt"
-    if not path.exists():
-        torch.save(
-            dict(
-                identity=dict(
-                    format=1,
-                    instructions=["place"],
-                    checkpoint=COSMOS_MODEL,
-                    revision=COSMOS_REVISION,
-                    max_tokens=128,
-                ),
-                features=torch.randn(1, 128, 12).bfloat16(),
-                padding=(torch.arange(128) >= 6)[None],
-            ),
-            path,
-        )
     obs = TensorDict(
         dict(
             proprio=torch.randn(4, 30),
             vision=torch.randn(4, 4, 8),
-            instruction=torch.zeros(4, 1, dtype=torch.long),
             critic=torch.randn(4, 72),
             extrinsics=torch.randn(4, 9),
         ),
         [4],
     )
-    actor = LanguageVisionActor(
+    actor = VisionActor(
         obs,
-        {"actor": ["proprio", "vision", "instruction"]},
+        {"actor": ["proprio", "vision"]},
         "actor",
         8,
-        instructions=("place",),
-        instruction_table_path=str(path),
-        fusion_width=16,
-        fusion_heads=2,
-        fusion_blocks=1,
-        fusion_dim=8,
+        readout_width=16,
+        readout_heads=2,
+        readout_blocks=1,
+        readout_dim=8,
         spatial_channels=2,
         hidden_dims=[16],
         obs_normalization=True,
@@ -197,13 +182,13 @@ def make_actor(tmp_path, head):
     return actor, obs
 
 
-def test_auxiliary_updates_shared_vision_without_leaking_labels(tmp_path):
+def test_auxiliary_updates_shared_vision_without_leaking_labels():
     from rsl_rl.models import MLPModel
     from rsl_rl.storage import RolloutStorage
 
     from isaaclab_tutorial.active_gaze.pose_ppo import ExtrinsicsPPO
 
-    actor, obs = make_actor(tmp_path, True)
+    actor, obs = make_actor(True)
     actions = actor(obs)
     corrupted = obs.clone()
     corrupted["extrinsics"].fill_(float("nan"))
@@ -211,14 +196,14 @@ def test_auxiliary_updates_shared_vision_without_leaking_labels(tmp_path):
     torch.testing.assert_close(actor(corrupted), actions)
     optimizer = torch.optim.Adam(actor.parameters(), lr=0.001)
     # Zero-initialized output starts at the nominal pose. The second update
-    # must propagate useful pose gradients into the shared visual fusion.
+    # must propagate useful pose gradients into the shared visual readout.
     for _ in range(2):
         optimizer.zero_grad()
         actor(obs)
         loss, _ = pose_loss(actor.extrinsics_prediction, obs["extrinsics"])
         loss.backward()
         optimizer.step()
-    assert actor.fusion.vision_projection.weight.grad.abs().sum() > 0
+    assert actor.readout.vision_projection.weight.grad.abs().sum() > 0
     critic = MLPModel(obs, {"critic": ["critic"]}, "critic", 1, hidden_dims=[16])
     algorithm = ExtrinsicsPPO(
         actor,
@@ -242,9 +227,9 @@ def test_auxiliary_updates_shared_vision_without_leaking_labels(tmp_path):
 def test_finetune_permits_only_new_head_and_preserves_normalization(tmp_path):
     from isaaclab_tutorial.active_gaze.runner import ResetSamplingRunner
 
-    old, obs = make_actor(tmp_path, False)
+    old, obs = make_actor(False)
     old.obs_normalizer.update(obs["proprio"])
-    new, _ = make_actor(tmp_path, True)
+    new, _ = make_actor(True)
     critic = torch.nn.Linear(72, 1)
     checkpoint = dict(
         actor_state_dict=deepcopy(old.state_dict()),

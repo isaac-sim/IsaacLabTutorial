@@ -16,7 +16,6 @@ from isaaclab_tutorial.tasks.place_vial.config.so101.env_cfg import ARM_JOINTS
 
 from . import RUN_FILE, TASK_ID
 from .goals import NumberedResetFromDataset
-from .language import INSTRUCTIONS
 
 __all__ = [
     "RUN_FILE",
@@ -115,14 +114,14 @@ def describe(env, agent) -> dict:
     fov_deg = field_of_view_deg(eye)
     gaze = env.actions.gaze
     algorithm = agent.algorithm
-    language = getattr(env.observations, "vision", None) is not None
+    dino = hasattr(env.observations.vision, "tokens")
     scale = env.actions.arm_action.scale
     chunk = algorithm.action_chunk_size
     control_hz = 1.0 / (env.sim.dt * env.decimation)
     result = dict(
         task=TASK_ID,
         goal="numbered" if env.events.reset_from_dataset.func is NumberedResetFromDataset else "nearest",
-        policy="dino_language" if language else "cnn",
+        policy="dino" if dino else "cnn",
         sim2real="camera_mount" in vars(env.events),
         retina=dict(
             fov_deg=fov_deg,
@@ -150,15 +149,7 @@ def describe(env, agent) -> dict:
         extrinsics_weight=getattr(algorithm, "extrinsics_weight", 0.0),
         reset_sampling=dict(env.curriculum.reset_sampling.params),
     )
-    if language:
+    if dino:
         tokens = env.observations.vision.tokens.params
-        result.update(
-            dino=dict(
-                checkpoint=tokens["checkpoint"],
-                revision=tokens["revision"],
-                batch_size=tokens["batch_size"],
-                num_layers=tokens["num_layers"],
-            ),
-            instructions=list(INSTRUCTIONS),
-        )
+        result["dino"] = {name: tokens[name] for name in ("checkpoint", "revision", "batch_size", "num_layers")}
     return result

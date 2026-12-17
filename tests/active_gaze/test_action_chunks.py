@@ -10,8 +10,6 @@ from isaaclab_tutorial.active_gaze.learning.chunks import (
     ActionChunkWrapper,
     chunk_gaussian_statistics,
 )
-from isaaclab_tutorial.active_gaze.learning.fusion import LanguageVisionFusion
-from isaaclab_tutorial.active_gaze.learning.language import trim_instruction_padding
 
 
 class ControlEnv:
@@ -85,24 +83,6 @@ def test_unexecuted_actions_have_no_likelihood_or_entropy_gradient():
     assert torch.count_nonzero(mean.grad[0, 3:]) == 0
     assert torch.count_nonzero(log_std.grad[0, 3:]) == 0
     assert mean.grad[1].abs().sum() > 0
-
-
-def test_compact_cached_language_matches_masked_full_fusion_for_variable_lengths():
-    torch.manual_seed(7)
-    features = torch.randn(3, 16, 12).bfloat16()
-    padding = torch.arange(16)[None, :] >= torch.tensor([3, 5, 8])[:, None]
-    compact, mask = trim_instruction_padding(features, padding)
-    assert compact.shape == (3, 8, 12)
-    assert (~mask).sum(1).tolist() == [3, 5, 8]
-    full = LanguageVisionFusion(8, 12, 4, 16, width=16, heads=2, output_dim=8)
-    short = LanguageVisionFusion(8, 12, 4, 8, width=16, heads=2, output_dim=8)
-    weights = full.state_dict()
-    weights["allowed"] = short.allowed
-    short.load_state_dict(weights)
-    vision = torch.randn(3, 4, 8)
-    torch.testing.assert_close(full(vision, features, padding), short(vision, compact, mask))
-    # Frozen contextual features stay byte-identical: no encoder or trainable projection caching.
-    assert torch.equal(compact, features[:, :8])
 
 
 @pytest.mark.parametrize("oracle", [True, False])

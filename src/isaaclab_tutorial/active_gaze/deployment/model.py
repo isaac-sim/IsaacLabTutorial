@@ -1,4 +1,4 @@
-"""Restore the trained actor without starting Isaac Lab or loading a text model."""
+"""Restore the trained actor without starting Isaac Lab."""
 
 import copy
 import json
@@ -9,7 +9,7 @@ from torch import nn
 
 from isaaclab_tutorial.active_gaze import RUN_FILE
 from isaaclab_tutorial.active_gaze.learning.dino import FrozenDino
-from isaaclab_tutorial.active_gaze.learning.models import LanguageVisionActor
+from isaaclab_tutorial.active_gaze.learning.models import VisionActor
 
 from .control import GAZE, PROPRIOCEPTION_SIZE
 from .retina import SoftwareRetina
@@ -19,15 +19,12 @@ class FlatActor(nn.Module):
     def __init__(self, actor):
         super().__init__()
         self.normalizer = copy.deepcopy(actor.obs_normalizer)
-        self.fusion = copy.deepcopy(actor.fusion)
+        self.readout = copy.deepcopy(actor.readout)
         self.mlp = copy.deepcopy(actor.mlp)
         self.output = actor.distribution.as_deterministic_output_module()
-        self.register_buffer("language", actor.language_features.clone())
-        self.register_buffer("padding", actor.language_padding.clone())
 
     def forward(self, proprio: torch.Tensor, vision: torch.Tensor) -> torch.Tensor:
-        visual = self.fusion(vision, self.language.expand(len(vision), -1, -1), self.padding.expand(len(vision), -1))
-        return self.output(self.mlp(torch.cat((self.normalizer(proprio), visual), -1)))
+        return self.output(self.mlp(torch.cat((self.normalizer(proprio), self.readout(vision)), -1)))
 
 
 class RetinalPolicy(nn.Module):
@@ -59,11 +56,11 @@ def load_policy(checkpoint: Path, camera_model: dict, device: str):
     run = json.loads(checkpoint.with_name(RUN_FILE).read_text())
     config = json.loads(checkpoint.with_name("agent.json").read_text())
     retina = run["retina"]
-    if run["policy"] != "dino_language" or retina["resolution"] != 128:
-        raise ValueError("Deployment supports the 128px DINO and language policy")
+    if run["policy"] != "dino" or retina["resolution"] != 128:
+        raise ValueError("Deployment supports the DINO policy on the 128px retina")
     if run["action_chunk_size"] != 1:
         raise ValueError("Deployment requires single-step actions")
-    if config["obs_groups"]["actor"] != ["proprio", "vision", "instruction"]:
+    if config["obs_groups"]["actor"] != ["proprio", "vision"]:
         raise ValueError("Unsupported actor observation contract")
     if config.get("clip_actions") != 1.0:
         raise ValueError("Unsupported action clipping")
@@ -72,16 +69,10 @@ def load_policy(checkpoint: Path, camera_model: dict, device: str):
     if state["obs_normalizer._mean"].shape != (1, PROPRIOCEPTION_SIZE):
         raise ValueError(f"Expected {PROPRIOCEPTION_SIZE} proprioceptive values")
     options = dict(config["actor"])
-    if options.pop("class_name") != "isaaclab_tutorial.active_gaze.learning.models:LanguageVisionActor":
+    if options.pop("class_name") != "isaaclab_tutorial.active_gaze.learning.models:VisionActor":
         raise ValueError("Unsupported actor class")
-    options["instruction_table_path"] = str(checkpoint.with_name("instructions.pt"))
-    options["language_device"] = "cpu"
-    obs = dict(
-        proprio=torch.zeros(1, PROPRIOCEPTION_SIZE),
-        vision=torch.zeros(1, 64, 384),
-        instruction=torch.zeros(1, 1, dtype=torch.long),
-    )
-    actor = LanguageVisionActor(obs, config["obs_groups"], "actor", 8, **options).eval()
+    obs = dict(proprio=torch.zeros(1, PROPRIOCEPTION_SIZE), vision=torch.zeros(1, 64, 384))
+    actor = VisionActor(obs, config["obs_groups"], "actor", 8, **options).eval()
     actor.load_state_dict(state, strict=True)
     settings = run["dino"]
     encoder = FrozenDino(settings["checkpoint"], settings["revision"], batch_size=1, num_layers=settings["num_layers"])

@@ -11,27 +11,29 @@ policy libraries:
 uv sync --locked --extra fovi
 ```
 
-## Goals and policy architectures
+## Goals and actors
 
-The task has two goals:
+The goal and the actor are independent presets, and any goal combines with any actor:
 
 | Preset | Goal |
 | --- | --- |
 | `numbered` (default) | The opening with the vial's number |
 | `nearest` | Any opening, as in the state task |
 
-and two policy architectures:
-
 | Preset | Actor |
 | --- | --- |
-| (default) | CNN on the 64×64 retina, proprioception and gaze |
-| `dino_language` | Frozen foveated DINOv3 on the 128×128 retina, fused with an instruction, proprioception and gaze |
+| (default) | Frozen foveated DINOv3 on the 128×128 retina, read out with proprioception and gaze |
+| `cnn` | CNN trained from scratch on the 64×64 retina, with proprioception and gaze |
 
-`dino_language` changes what the actor is and what it reads, not the task: it trains on the numbered goal, with
-the same scene, rewards and resets. The critic sees the privileged state, including the target opening, with
-either goal and either architecture.
+The actor preset changes what the actor is and what it reads, not the task: the scene, the scene camera, the
+rewards and the resets are the same. The critic sees the privileged state, including the target opening, with
+either goal and either actor.
 
-`dino_language` downloads its encoder from Hugging Face on first use:
+The default actor's cost is set by how many DINO layers it runs.
+`env.observations.vision.tokens.params.num_layers=N` exits after the first `N` layers, keeping pretrained
+features at a fraction of the cost; without it, all layers run.
+
+The default actor downloads its encoder from Hugging Face on first use:
 [`fovi-pytorch/fovi-dinov3-splus_omni-warped-cartesian_res-128_in1k`](https://huggingface.co/fovi-pytorch/fovi-dinov3-splus_omni-warped-cartesian_res-128_in1k),
 at a pinned commit, under the DINOv3 License in that repository.
 
@@ -65,11 +67,11 @@ Useful presets and overrides:
 - `newton_warp` renders with Newton; the default is OVRTX path-traced RGB (`--extra ovrtx`). The faster
   OVRTX Minimal modes (`minimal_full_mdl`, `minimal_diffuse_mdl`, with `_shadows` variants) draw no background.
 - `sim2real` adds the tutorial's physical randomization, scene colours, a camera mount that moves each episode,
-  and photometric variation of the retina. The gaze stays relative to the moved mount, and its teacher aims from
-  it (`mount="tracked"`). On `dino_language`, the actor also learns to predict the mount's move.
+  and photometric variation of the retina. Without it the scene camera sits at one place for every goal and
+  actor. The gaze stays relative to the moved mount, and its teacher aims from it (`mount="tracked"`). The
+  default actor also learns to predict the mount's move.
 - `chunking` makes each policy decision a plan of three control steps.
-- `env.observations.vision.tokens.params.num_layers=N` runs only the first `N` DINO layers, to cut the cost of
-  perception while keeping pretrained features.
+- `cnn` and `num_layers`, described above, choose the actor and its cost.
 - `env.scene.eye.cmf_a_deg=…` changes how strongly the retina is foveated; a large value makes it nearly uniform.
 
 Each run writes `run.json` next to its checkpoints. It records the overrides, the retina, the gaze and the control
@@ -93,14 +95,14 @@ others alone.
 
 ## Deploy
 
-The `dino_language` policy runs on the real robot through a LEAPP bundle. The bundle samples the real camera's
+The default DINO policy runs on the real robot through a LEAPP bundle. The bundle samples the real camera's
 images on the simulator's retinal grid, so describe that camera as a `fovi.sensing.projection.CameraModel` in
 JSON: `model` (`pinhole` or `fisheye`), `image_size` (height, width), `intrinsics` (fx, fy, cx, cy) and OpenCV
 `distortion` coefficients.
 
 ```bash
-uv run --extra fovi --extra leapp python -m isaaclab_tutorial.active_gaze.deployment.export --checkpoint runs/language/model_4999.pt --camera_model camera.json --output bundles/language
-uv run --extra fovi --extra leapp --with "lerobot[feetech]==0.6.1" python -m isaaclab_tutorial.active_gaze.deployment.run --bundle bundles/language --joint-map joint_map.json --port /dev/ttyACM0
+uv run --extra fovi --extra leapp python -m isaaclab_tutorial.active_gaze.deployment.export --checkpoint runs/numbered/model_4999.pt --camera_model camera.json --output bundles/numbered
+uv run --extra fovi --extra leapp --with "lerobot[feetech]==0.6.1" python -m isaaclab_tutorial.active_gaze.deployment.run --bundle bundles/numbered --joint-map joint_map.json --port /dev/ttyACM0
 ```
 
 `run` drives the arm through LeRobot, the version the tutorial's own robot scripts use. It stays read-only unless `--execute` is given with a verified joint map and a start pose, as described in

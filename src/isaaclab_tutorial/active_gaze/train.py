@@ -3,7 +3,7 @@
 ``train`` runs gaze-supervised PPO, with action chunking when the ``chunking`` preset is selected. ``play`` records
 videos of a checkpoint, optionally through an exported LEAPP bundle to check that it matches. ``inspect`` sweeps the
 gaze through every reset category. Every run writes ``run.json`` (see :func:`.configuration.describe`) next to its
-checkpoints. Remaining arguments are Isaac Lab configuration overrides, for example ``presets=dino_language``.
+checkpoints. Remaining arguments are Isaac Lab configuration overrides, for example ``presets=nearest,cnn``.
 """
 
 import argparse
@@ -84,6 +84,8 @@ def main():
         parser.error("play requires --checkpoint")
     if args.deployment_bundle and (args.mode != "play" or chunk_size != 1):
         parser.error("deployment_bundle plays single-step policies only")
+    if args.deployment_bundle and description.get("dino", {}).get("batch_size") != 1:
+        parser.error("Deployment parity requires env.observations.vision.tokens.params.batch_size=1")
     if args.deployment_bundle and description["sim2real"]:
         parser.error("Deployment playback compares against the unvaried retina; play it without sim2real")
     if args.deployment_camera and not args.deployment_bundle:
@@ -119,25 +121,6 @@ def main():
         ),
     )
     agent = agent_cfg.to_dict()
-    if description["policy"] == "dino_language":
-        import torch
-
-        from .language import INSTRUCTIONS
-        from .learning.language import instruction_table
-
-        table_path = agent_cfg.actor.instruction_table_path
-        if table_path is None and args.checkpoint:
-            table_path = args.checkpoint.parent / "instructions.pt"
-        table = instruction_table(
-            INSTRUCTIONS, path=str(table_path) if table_path else None, device=args.device or "cuda:0"
-        )
-        output_table = args.output.resolve() / "instructions.pt"
-        torch.save(table, output_table)
-        agent["actor"]["instruction_table_path"] = str(output_table)
-        if args.deployment_bundle and description["dino"]["batch_size"] != 1:
-            parser.error("Deployment parity requires env.observations.vision.tokens.params.batch_size=1")
-        del table
-        torch.cuda.empty_cache()
     (args.output / RUN_FILE).write_text(json.dumps(run, indent=2))
 
     cfg.scene.num_envs = args.num_envs

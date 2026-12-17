@@ -2,6 +2,7 @@
 
 from types import SimpleNamespace
 
+import pytest
 import torch
 
 from isaaclab_tutorial.assets import RESET_DATASET
@@ -103,21 +104,18 @@ def test_numbered_configuration_keeps_the_target_in_the_critic_only():
     assert (
         describe(plain, plain_agent)["goal"] == "nearest" and describe(numbered, numbered_agent)["goal"] == "numbered"
     )
-    # The numbered scene's camera sits closer and narrower, so the labels stay legible.
-    assert numbered.scene.eye.offset.pos[0] < plain.scene.eye.offset.pos[0]
-    assert field_of_view_deg(numbered.scene.eye) < field_of_view_deg(plain.scene.eye)
-    for group in ("scene_rgb", "proprioception", "gaze"):
+    # Both goals see the scene through the same camera.
+    assert numbered.scene.eye.to_dict() == plain.scene.eye.to_dict()
+    assert field_of_view_deg(numbered.scene.eye) == pytest.approx(78.0)
+    for group in ("proprio", "vision"):
         assert getattr(numbered.observations, group).to_dict() == getattr(plain.observations, group).to_dict()
-    assert (
-        numbered_agent.obs_groups["actor"] == plain_agent.obs_groups["actor"] == ["scene_rgb", "proprioception", "gaze"]
-    )
+    assert numbered_agent.to_dict() == plain_agent.to_dict()
     assert not hasattr(plain.observations.critic, "numbered_goal")
     assert numbered.observations.critic.numbered_goal is not None
     assert isinstance(numbered.scene.vial.spawn, MultiAssetSpawnerCfg)
     assert [vial.vial_number for vial in numbered.scene.vial.spawn.assets_cfg] == [1, 2, 3, 4]
-    language = compose(["presets=dino_language,newton_warp"])[0]
-    assert language.scene.eye.data_types == ["rgb"]
-    assert language.observations.vision.tokens.params["data_type"] == "rgb"
+    assert numbered.scene.eye.data_types == ["rgb"]
+    assert numbered.observations.vision.tokens.params["data_type"] == "rgb"
 
 
 def test_wrong_hole_never_pays_insert_or_success(monkeypatch):

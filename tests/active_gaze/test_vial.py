@@ -15,17 +15,11 @@ from isaaclab_tutorial.active_gaze.configuration import camera_model, compose, f
 def test_encoder_and_gaze_receive_gradients(resolution):
     from rsl_rl.models import CNNModel
 
-    from isaaclab_tutorial.active_gaze.agents import ActiveGazePPORunnerCfg
-
-    cfg = ActiveGazePPORunnerCfg().to_dict()
+    cfg = compose(["presets=cnn"])[1].to_dict()
     actor_cfg = cfg["actor"].copy()
     actor_cfg.pop("class_name")
     obs = TensorDict(
-        {
-            "scene_rgb": torch.rand(4, 3, resolution, resolution),
-            "proprioception": torch.randn(4, 26),
-            "gaze": torch.randn(4, 4),
-        },
+        {"vision": torch.rand(4, 3, resolution, resolution), "proprio": torch.randn(4, 30)},
         batch_size=[4],
     )
     actor = CNNModel(obs, cfg["obs_groups"], "actor", 8, **actor_cfg)
@@ -145,8 +139,8 @@ def test_gaze_supervision_keeps_actor_and_critic_inputs():
 
     from isaaclab_tutorial.active_gaze.learning.oracle_ppo import gaze_loss
 
-    baseline, base_agent, _ = compose(["presets=no_gaze_supervision"])
-    supervised, agent, _ = compose(["presets=grasp_gated"])
+    baseline, base_agent, _ = compose(["presets=cnn,no_gaze_supervision"])
+    supervised, agent, _ = compose(["presets=cnn,grasp_gated"])
     assert base_agent.algorithm.oracle_weight == 0.0 and agent.algorithm.oracle_weight == 1.0
     assert baseline.observations.oracle is None
     assert supervised.observations.oracle is not None
@@ -157,9 +151,8 @@ def test_gaze_supervision_keeps_actor_and_critic_inputs():
     actor_cfg.pop("class_name")
     obs = TensorDict(
         dict(
-            scene_rgb=torch.rand(4, 3, 64, 64),
-            proprioception=torch.randn(4, 26),
-            gaze=torch.randn(4, 4),
+            vision=torch.rand(4, 3, 64, 64),
+            proprio=torch.randn(4, 30),
             critic=torch.randn(4, 65),
             oracle=torch.tensor([[0.7, -0.5, 1.0]]).expand(4, -1).clone(),
         ),
@@ -222,7 +215,7 @@ def test_gaze_is_isaaclab_fovis_action_with_a_teacher_that_follows_the_sim2real_
     gaze = base.actions.gaze
     assert issubclass(MixedResetGazeAction, GazeAction) and gaze.class_type is MixedResetGazeAction
     assert (gaze.asset_name, gaze.mode, gaze.step_size, gaze.gaze_limit) == ("eye", "software", 0.1, 1.0)
-    assert base.observations.gaze.state.func is gaze_state
+    assert base.observations.proprio.gaze.func is gaze_state
     assert base.observations.oracle.labels.func is oracle_labels and issubclass(oracle_labels, gaze_teacher_labels)
     # A fixed-mount teacher rejects a camera whose mount turns, as the sim2real camera's does every episode.
     assert gaze.mount == "fixed" and varied.actions.gaze.mount == "tracked"

@@ -75,11 +75,7 @@ class OraclePPO(PPO):
             return super().act(obs)
 
     def broadcast_parameters(self):
-        """Synchronize tensor state and validate the checkpointed vocabulary.
-
-        Native RSL-RL assumes every state_dict entry is a tensor. The language
-        actor also checkpoints its instruction ordering through get_extra_state.
-        """
+        """Synchronize the models' state from rank 0, once every rank's renderer is ready."""
         # OVRTX initializes CUDA contexts on peer GPUs. Keep early ranks off
         # NCCL until every renderer is ready, so its GPU work cannot obstruct
         # another rank's remaining startup work. Cold shader builds can be slow.
@@ -93,13 +89,7 @@ class OraclePPO(PPO):
             models.append(self.rnd)
         for model in models:
             for value in model.state_dict().values():
-                if isinstance(value, torch.Tensor):
-                    torch.distributed.broadcast(value, src=0)
-                else:
-                    objects = [value]
-                    torch.distributed.broadcast_object_list(objects, src=0, device=torch.device(self.device))
-                    if objects[0] != value:
-                        raise ValueError("Distributed instruction vocabularies do not match")
+                torch.distributed.broadcast(value, src=0)
 
     def process_env_step(self, obs, rewards, dones, extras):
         if self.rnd is not None:

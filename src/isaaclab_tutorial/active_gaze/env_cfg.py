@@ -1,15 +1,15 @@
 """SO-101 vial placement seen through a foveated scene camera whose gaze the policy moves.
 
 The task is the tutorial's state task with the actor's state replaced by the camera's retina, the gaze and
-proprioception. The critic keeps the full state. ``presets=`` selects the goal and the policy architecture; the same
-name selects the agent in :mod:`.agents`:
+proprioception. The critic keeps the full state. ``presets=`` selects the goal and, independently, the actor:
 
-* ``nearest``: the goal is any opening; a CNN policy.
-* ``numbered``: the goal is the opening with the vial's number; a CNN policy (default).
-* ``dino_language``: a policy architecture on the numbered goal, which reads frozen foveated DINO tokens and a
-  language instruction in place of the CNN's image.
+* ``numbered`` (default): the goal is the opening with the vial's number.
+* ``nearest``: the goal is any opening.
+* ``cnn``: the actor reads the retina as a 64 x 64 image through a CNN. By default it reads frozen foveated DINO tokens
+  of a 128 x 128 retina; ``env.observations.vision.tokens.params.num_layers`` exits DINO early to cut its cost.
 
-A matched non-foveated model is any of these with a large CMF constant, for example ``env.scene.eye.cmf_a_deg=1000``.
+The scene, the camera's mount, the rewards and the resets are the same with either actor. A matched non-foveated
+model is any of these with a large CMF constant, for example ``env.scene.eye.cmf_a_deg=1000``.
 """
 
 from __future__ import annotations
@@ -53,7 +53,6 @@ from .goals import (
     numbered_vials,
     target_placement_features,
 )
-from .language import instruction_index
 from .learning.dino import DEFAULT_CHECKPOINT, DEFAULT_REVISION
 from .learning.observations import DinoTokens
 from .render_options import CameraOutputCfg, CameraOutputNameCfg, CameraRenderSettingsCfg, FoviRendererCfg
@@ -105,10 +104,10 @@ def scene_camera(position, target, field_of_view_deg: float, resolution: int = 6
     )
 
 
-# A front view along the robot's working axis, centered on the arm and the rack.
-NEAREST_CAMERA = scene_camera((0.52, 0.0, 0.36), (0.12, 0.0, 0.12), 80.0)
-# Closer, so the number labels cover more samples.
-NUMBERED_CAMERA = scene_camera((0.46, 0.015, 0.34), (0.17, 0.025, 0.12), 78.0)
+# A front view along the robot's working axis, close enough that the number labels cover many samples. It is the same
+# for both goals and both actors; only the sim2real preset moves it. The DINO actor reads a 128 x 128 retina and the
+# CNN a 64 x 64 one.
+SCENE_CAMERA = scene_camera((0.46, 0.015, 0.34), (0.17, 0.025, 0.12), 78.0, resolution=preset(default=128, cnn=64))
 
 
 @configclass
@@ -122,7 +121,7 @@ class RobotSpawnCfg(PresetCfg):
 @configclass
 class SceneCfg(SO101SceneCfg):
     robot = SO101SceneCfg().robot.replace(spawn=RobotSpawnCfg())
-    eye = NEAREST_CAMERA
+    eye = SCENE_CAMERA
 
     # Materials that the sim2real colour events vary; the Newton renderer only reads material colour.
     robot_visual = VisualMaterialCfg(prim_path="{ENV_REGEX_NS}/Robot/Looks/material_a_d_printed", spawn=None)
@@ -136,7 +135,6 @@ class SceneCfg(SO101SceneCfg):
 class NumberedSceneCfg(SceneCfg):
     """Vials numbered 1 to 4 in equal shares, and a rack with a number beside each opening."""
 
-    eye = NUMBERED_CAMERA
     vial = SceneCfg().vial.replace(spawn=numbered_vials(SceneCfg().vial.spawn, str(LABEL_ASSETS)))
     rack = SceneCfg().rack.replace(spawn=numbered_spawn(SceneCfg().rack.spawn, "rack", str(LABEL_ASSETS)))
 
@@ -195,15 +193,38 @@ PHOTOMETRIC = preset(default=None, sim2real=PHOTOMETRIC_RANGES)
 
 
 @configclass
+class ProprioCfg(ProprioceptionCfg):
+    """The tutorial's proprioception, followed by the gaze and its velocity."""
+
+    gaze = ObservationTermCfg(func=gaze_state)
+
+
+@configclass
 class ImageCfg(ObservationGroupCfg):
+    """The retina's image, for the CNN actor."""
+
     image = ObservationTermCfg(func=SceneRGB, params=dict(photometric=PHOTOMETRIC))
     concatenate_dim = 0
     enable_corruption = False
 
 
 @configclass
-class GazeCfg(ObservationGroupCfg):
-    state = ObservationTermCfg(func=gaze_state)
+class TokensCfg(ObservationGroupCfg):
+    """Frozen DINO tokens of the retina, for the default actor."""
+
+    tokens = ObservationTermCfg(
+        func=DinoTokens,
+        params=dict(
+            checkpoint=DEFAULT_CHECKPOINT,
+            revision=DEFAULT_REVISION,
+            batch_size=128,
+            # Transformer layers to run before exiting; None runs all of them.
+            num_layers=None,
+            data_type=CameraOutputNameCfg(),
+            photometric=PHOTOMETRIC,
+        ),
+    )
+    concatenate_dim = 0
     enable_corruption = False
 
 
@@ -234,59 +255,22 @@ class NumberedCriticCfg(CriticStateGroupCfg):
 
 @configclass
 class ObservationsCfg:
-    """Retina, proprioception and gaze for the CNN actor; the stock state for the critic."""
+    """Proprioception with the gaze, and the retina, for the actor; the stock state for the critic.
 
-    scene_rgb = ImageCfg()
-    proprioception = ProprioceptionCfg()
-    gaze = GazeCfg()
+    The actor reads the retina as frozen DINO tokens, or as an image with ``cnn``.
+    """
+
+    proprio = ProprioCfg()
+    vision = preset(default=TokensCfg(), cnn=ImageCfg())
     critic = CriticStateGroupCfg()
     oracle = OracleObservationCfg()
+    # Labels of the camera mount's move, for the DINO actor's extrinsics head.
+    extrinsics = preset(default=preset(default=None, sim2real=ExtrinsicsObservations()), cnn=None)
 
 
 @configclass
 class NumberedObservationsCfg(ObservationsCfg):
     critic = NumberedCriticCfg()
-
-
-@configclass
-class LanguageProprioceptionCfg(ProprioceptionCfg):
-    gaze = ObservationTermCfg(func=gaze_state)
-
-
-@configclass
-class VisionCfg(ObservationGroupCfg):
-    tokens = ObservationTermCfg(
-        func=DinoTokens,
-        params=dict(
-            checkpoint=DEFAULT_CHECKPOINT,
-            revision=DEFAULT_REVISION,
-            batch_size=128,
-            # Transformer layers to run before exiting; None runs all of them.
-            num_layers=None,
-            data_type=CameraOutputNameCfg(),
-            photometric=PHOTOMETRIC,
-        ),
-    )
-    concatenate_dim = 0
-    enable_corruption = False
-
-
-@configclass
-class InstructionCfg(ObservationGroupCfg):
-    index = ObservationTermCfg(func=instruction_index)
-    enable_corruption = False
-
-
-@configclass
-class LanguageObservationsCfg:
-    """Frozen DINO tokens of the retina, an instruction, and proprioception with the gaze for the actor."""
-
-    proprio = LanguageProprioceptionCfg()
-    vision = VisionCfg()
-    instruction = InstructionCfg()
-    critic = NumberedCriticCfg()
-    oracle = OracleObservationCfg()
-    extrinsics = preset(default=None, sim2real=ExtrinsicsObservations())
 
 
 @configclass
@@ -396,22 +380,9 @@ class NumberedEnvCfg(NearestEnvCfg):
 
 
 @configclass
-class LanguageEnvCfg(NumberedEnvCfg):
-    """The numbered goal as the DINO and language policy observes it: frozen foveated DINO tokens of a 128 x 128
-    retina and an instruction. The task is otherwise :class:`NumberedEnvCfg`."""
-
-    scene: NumberedSceneCfg = NumberedSceneCfg(
-        num_envs=128, env_spacing=0.9, eye=NUMBERED_CAMERA.replace(foveated_res=128)
-    )
-    observations: LanguageObservationsCfg = LanguageObservationsCfg()
-
-
-@configclass
 class ActiveGazeEnvCfg(PresetCfg):
-    """The two goals, and the DINO and language policy architecture on the numbered goal; each name also selects
-    its agent."""
+    """The two goals. Each composes with the ``cnn`` actor and with the other presets."""
 
     nearest = NearestEnvCfg()
     numbered = NumberedEnvCfg()
-    dino_language = LanguageEnvCfg()
     default = numbered

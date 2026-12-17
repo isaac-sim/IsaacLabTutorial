@@ -56,7 +56,7 @@ class WandbWriter(WandbLogWriter):
         from ..configuration import RUN_FILE
 
         wandb.config.update({"run": json.loads((Path(log_dir) / RUN_FILE).read_text())}, allow_val_change=True)
-        for name in (RUN_FILE, "agent.json", "env.yaml", "instructions.pt"):
+        for name in (RUN_FILE, "agent.json", "env.yaml"):
             path = Path(log_dir) / name
             if path.is_file():
                 self.save_file(str(path))

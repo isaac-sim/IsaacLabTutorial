@@ -15,13 +15,13 @@ MODES = [
 
 
 @pytest.mark.parametrize("mode, output, shadows", MODES)
-@pytest.mark.parametrize("policy", ["cnn", "dino_language"])
+@pytest.mark.parametrize("policy", ["cnn", "dino"])
 def test_mode_reaches_policy_and_diagnostic_cameras(mode, output, shadows, policy):
     from isaaclab_tutorial.active_gaze.configuration import compose
     from isaaclab_tutorial.active_gaze.env_cfg import SceneRGB
     from isaaclab_tutorial.active_gaze.train import add_diagnostic_camera
 
-    variant = "dino_language" if policy == "dino_language" else "numbered"
+    variant = "numbered,cnn" if policy == "cnn" else "numbered"
     baseline, _, _ = compose([f"presets={variant}"])
     cfg, _, _ = compose([f"presets={variant},{mode}"])
     add_diagnostic_camera(cfg)
@@ -36,7 +36,7 @@ def test_mode_reaches_policy_and_diagnostic_cameras(mode, output, shadows, polic
     env = SimpleNamespace(scene={"eye": camera}, num_envs=2, device="cpu")
     actual = SceneRGB(SimpleNamespace(params={}), env)(env)
     torch.testing.assert_close(actual, image.float().permute(0, 3, 1, 2) / 255)
-    if policy == "dino_language":
+    if policy == "dino":
         assert cfg.observations.vision.tokens.params["data_type"] == output
 
 

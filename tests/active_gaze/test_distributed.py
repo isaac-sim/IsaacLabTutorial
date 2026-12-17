@@ -112,7 +112,7 @@ def test_calibration_confirms_real_trials_and_backs_off(tmp_path, monkeypatch):
         confirm=8,
         timeout=10,
     )
-    result = calibrate.calibrate(args, ["presets=dino_language,chunking"], rollout_steps=16)
+    result = calibrate.calibrate(args, ["presets=numbered,chunking"], rollout_steps=16)
     selected = result["selected"]
     assert result["complete"] and selected["world_size"] == 8
     assert selected["measured_updates"] == 8 and selected["peak_conservative_bytes"] <= 45e9
