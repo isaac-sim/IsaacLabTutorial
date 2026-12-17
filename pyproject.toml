@@ -26,8 +26,9 @@ generate-so101-resets = "isaaclab_tutorial.tasks.place_vial.reset.generator:gene
 view-so101-resets = "isaaclab_tutorial.tasks.place_vial.reset.generator:view_main"
 
 [project.optional-dependencies]
-# The foveated camera (isaaclab_fovi) and the libraries of the ActiveGaze task.
-fovi = ["isaaclab[fovi]", "transformers==5.19.0", "imageio-ffmpeg>=0.5"]
+# The foveated camera (isaaclab_fovi) and the libraries of the ActiveGaze task. The fovi library's models, which the
+# dino_language variant uses, refuse to import without accelerate and timm, which isaaclab[fovi] leaves out.
+fovi = ["isaaclab[fovi]", "accelerate", "timm", "transformers==5.19.0", "imageio[ffmpeg]"]
 leapp = ["leapp==0.7.2"]
 optix = ["isaaclab[optix]"]
 ovphysx = ["isaaclab[ovphysx]"]
