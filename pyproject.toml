@@ -26,6 +26,8 @@ generate-so101-resets = "isaaclab_tutorial.tasks.place_vial.reset.generator:gene
 view-so101-resets = "isaaclab_tutorial.tasks.place_vial.reset.generator:view_main"
 
 [project.optional-dependencies]
+# The foveated camera (isaaclab_fovi) and the libraries of the ActiveGaze task.
+fovi = ["isaaclab[fovi]", "transformers==5.19.0"]
 leapp = ["leapp==0.7.2"]
 optix = ["isaaclab[optix]"]
 ovphysx = ["isaaclab[ovphysx]"]
@@ -41,6 +43,8 @@ dev = ["codespell>=2.4", "pre-commit>=4.2", "pytest>=8.3", "ruff>=0.11"]
 
 [tool.uv]
 exclude-dependencies = ["orjson"]
+# Isaac Lab pins transformers 5.10.4; the ActiveGaze language encoder (Cosmos3-Edge) first ships in 5.19.0.
+override-dependencies = ["transformers==5.19.0"]
 environments = ["sys_platform == 'linux' and platform_machine == 'x86_64'", "sys_platform == 'win32' and platform_machine == 'AMD64'", "sys_platform == 'linux' and platform_machine == 'aarch64'"]
 
 [tool.uv.sources]
