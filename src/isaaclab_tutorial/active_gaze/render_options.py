@@ -60,7 +60,7 @@ class CameraRenderSettingsCfg(PresetCfg):
 
 @configclass
 class FoviRendererCfg(PresetCfg):
-    # Newton ignores USD lights and lights the scene with its own directional light; shadow rays are opt-in.
+    # Newton renders the scene's dome and distant lights; shadow rays are opt-in.
     newton_warp = NewtonWarpRendererCfg(render_order="pixel_priority", enable_shadows=True)
     ovrtx = OVRTXRendererCfg(enable_shadows=ShadowsCfg())
     default = ovrtx
