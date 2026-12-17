@@ -26,7 +26,7 @@ def chunk_gaussian_statistics(mean, std, actions, valid, *, clipped=False):
 
 
 class ActionChunkWrapper(VecEnv):
-    """Execute an open-loop action plan; refresh RGB/DINO only at its boundary.
+    """Execute an open-loop action plan; read the retina once, after the plan.
 
     Native control stepping, rewards, proprioceptive history and autoresets remain
     live. Once a row terminates, discard its remaining plan and use the task's
@@ -34,14 +34,29 @@ class ActionChunkWrapper(VecEnv):
     Its reset state can settle during these idle steps. Idle rewards and actions
     never enter the completed transition. Timeout values use the final state,
     before autoreset, discounted by the actual executed prefix length.
+
+    The ``vision_groups`` keep their cached value through every control step, including the step's observation of
+    the final state before autoreset, which only the critic's groups are read from. The wrapper computes them once
+    after the plan's last step, so a decision renders and encodes the retina once.
     """
 
-    def __init__(self, env, chunk_size: int, control_gamma: float, *, critic_groups: list[str]):
+    def __init__(
+        self,
+        env,
+        chunk_size: int,
+        control_gamma: float,
+        *,
+        critic_groups: list[str],
+        vision_groups: list[str] = (),
+    ):
         if type(chunk_size) is not int or chunk_size < 1 or not 0 < control_gamma <= 1:
             raise ValueError("Expected a positive chunk size and discount in (0, 1].")
         if not critic_groups:
             raise ValueError("Chunking requires the critic observation group names")
+        if set(vision_groups) & set(critic_groups):
+            raise ValueError("A vision group cannot also be a critic group: timeouts read the critic's final state")
         self.env = env
+        self.vision_groups = tuple(vision_groups)
         self.chunk_size = chunk_size
         self.control_gamma = control_gamma
         self.control_action_dim = env.num_actions
@@ -83,8 +98,8 @@ class ActionChunkWrapper(VecEnv):
     def step(self, actions, *, control_steps=None, render_every_step=False, observer=None):
         """Execute a plan, optionally observing each control step during evaluation.
 
-        Extra renders never add policy decisions or DINO evaluations. A shorter
-        final plan lets evaluation stop at its exact control-step duration.
+        Extra renders never add policy decisions or DINO evaluations: an ``observer`` sees the vision groups as of
+        the last decision. A shorter final plan lets evaluation stop at its exact control-step duration.
         """
         steps = self.chunk_size if control_steps is None else control_steps
         if not 1 <= steps <= self.chunk_size:
@@ -99,6 +114,7 @@ class ActionChunkWrapper(VecEnv):
         )
         labels, valid = [], []
         rendering = self.unwrapped.render_enabled
+        self.unwrapped.refresh_policy_vision = False
         try:
             for index in range(steps):
                 valid.append(active.clone())
@@ -106,9 +122,8 @@ class ActionChunkWrapper(VecEnv):
                 label = torch.zeros(self.num_envs, 3, device=self.device) if label is None else label.clone()
                 label[:, 2] *= active
                 labels.append(label)
-                refresh = index == steps - 1
-                self.unwrapped.refresh_policy_vision = refresh
-                self.unwrapped.render_enabled = render_every_step or (rendering and refresh)
+                # Only the plan's last step leaves a frame the next decision reads.
+                self.unwrapped.render_enabled = render_every_step or (rendering and index == steps - 1)
                 idle = self.unwrapped.idle_actions() if hasattr(self.unwrapped, "idle_actions") else 0.0
                 action = torch.where(active[:, None], plan[:, index], idle)
                 self._obs, reward, done, extras = self.env.step(action)
@@ -128,6 +143,9 @@ class ActionChunkWrapper(VecEnv):
         finally:
             self.unwrapped.refresh_policy_vision = True
             self.unwrapped.render_enabled = rendering
+        # The retina the next decision reads: the scene after the plan and its resets.
+        for group in self.vision_groups:
+            self._obs[group] = self.unwrapped.observation_manager.compute_group(group)
         extras = dict(extras)
         extras.pop("time_outs", None)
         extras.pop("final_obs", None)

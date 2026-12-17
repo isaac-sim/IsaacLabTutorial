@@ -62,11 +62,12 @@ def test_dino_consumes_the_selected_output_and_receives_only_encoder_arguments(m
 
     monkeypatch.setattr(observations, "FrozenDino", Encoder)
     output = "simple_shading_full_mdl"
-    params = dict(checkpoint="repo", revision="commit", batch_size=8, num_layers=6, data_type=output, photometric=None)
+    encoder = dict(checkpoint="repo", revision="commit", batch_size=8, num_layers=6, compiled=True)
+    params = dict(encoder, data_type=output, photometric=None)
     eye = SimpleNamespace(data=SimpleNamespace(output={output: SimpleNamespace(torch=image)}))
     env = SimpleNamespace(device="cpu", num_envs=2, scene={"eye": eye})
     term = observations.DinoTokens(SimpleNamespace(params=params), env)
-    assert received == dict(checkpoint="repo", revision="commit", batch_size=8, num_layers=6)
+    assert received == encoder
     assert term(env, **params) is image
 
 
@@ -75,6 +76,19 @@ def test_minimal_requires_ovrtx():
 
     with pytest.raises(ValueError, match="unsupported types"):
         compose(["presets=minimal_full_mdl", "env.scene.eye.renderer_cfg=newton_warp"])
+
+
+@pytest.mark.parametrize("preset, renderer_type", [("newton_warp", "newton_warp"), ("newton_optix", "newton_optix")])
+def test_newton_presets_trace_shadowed_rgb_without_rtx_settings(preset, renderer_type):
+    from isaaclab_tutorial.active_gaze.configuration import compose
+
+    cfg, _, _ = compose([f"presets=numbered,{preset}"])
+    eye = cfg.scene.eye
+    assert eye.renderer_cfg.renderer_type == renderer_type and eye.renderer_cfg.enable_shadows
+    # Both trace the stock tile order, which draws the same image as the others and is the fastest in Warp.
+    assert eye.renderer_cfg.render_order == "tiled"
+    assert eye.data_types == ["rgb"] and eye.render_settings == {}
+    assert cfg.observations.vision.tokens.params["data_type"] == "rgb"
 
 
 @pytest.mark.parametrize("mode, output, shadows", [MODES[0], MODES[-1]])

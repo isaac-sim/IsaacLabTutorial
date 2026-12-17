@@ -220,6 +220,8 @@ class TokensCfg(ObservationGroupCfg):
             batch_size=128,
             # Transformer layers to run before exiting; None runs all of them.
             num_layers=None,
+            # Compile the encoder with torch.compile: faster after a start-up cost of about a minute.
+            compiled=True,
             data_type=CameraOutputNameCfg(),
             photometric=PHOTOMETRIC,
         ),

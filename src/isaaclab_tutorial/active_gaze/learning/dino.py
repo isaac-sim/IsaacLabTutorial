@@ -90,7 +90,8 @@ class FrozenDino(nn.Module):
 
     The encoder runs in BF16 on a GPU, and the tokens stay in it: a rollout of them takes half the memory, and the
     mixed-precision actor reads them as they are. ``num_layers`` exits early, after that many transformer layers, to
-    cut the cost of perception.
+    cut the cost of perception. ``compiled`` runs the encoder through ``torch.compile``, which is faster once its
+    first batches have compiled; an exported encoder stays uncompiled.
     """
 
     def __init__(
@@ -99,11 +100,14 @@ class FrozenDino(nn.Module):
         revision: str = DEFAULT_REVISION,
         batch_size: int = 128,
         num_layers: int | None = None,
+        compiled: bool = False,
     ):
         super().__init__()
         if batch_size <= 0:
             raise ValueError("DINO batch size must be positive.")
         self.backbone = keep_layers(load_backbone(checkpoint, revision), num_layers)
+        if compiled:
+            self.backbone = torch.compile(self.backbone)
         self.batch_size = batch_size
         self.register_buffer("mean", torch.tensor((0.485, 0.456, 0.406))[None, :, None, None])
         self.register_buffer("std", torch.tensor((0.229, 0.224, 0.225))[None, :, None, None])

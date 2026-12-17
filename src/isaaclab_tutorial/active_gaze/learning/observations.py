@@ -35,6 +35,7 @@ class DinoTokens(ManagerTermBase):
         revision: str,
         batch_size: int,
         num_layers: int | None = None,
+        compiled: bool = False,
         data_type: str = "rgb",
         photometric=None,
     ):

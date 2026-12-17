@@ -32,7 +32,8 @@ either goal and either actor.
 The default actor's cost is set by how many DINO layers it runs.
 `env.observations.vision.tokens.params.num_layers=N` exits after the first `N` layers, keeping pretrained
 features at a fraction of the cost; without it, all layers run. Both actors run in BF16 mixed precision, and
-the DINO tokens are kept in BF16.
+the DINO tokens are kept in BF16. The encoder runs through `torch.compile`, which costs about a minute at start-up;
+`env.observations.vision.tokens.params.compiled=false` turns that off.
 
 The default actor downloads its encoder from Hugging Face on first use:
 [`fovi-pytorch/fovi-dinov3-splus_omni-warped-cartesian_res-128_in1k`](https://huggingface.co/fovi-pytorch/fovi-dinov3-splus_omni-warped-cartesian_res-128_in1k),
@@ -67,11 +68,14 @@ Useful presets and overrides:
 
 - `newton_warp` renders with Newton; the default is OVRTX path-traced RGB (`--extra ovrtx`). The faster
   OVRTX Minimal modes (`minimal_full_mdl`, `minimal_diffuse_mdl`, with `_shadows` variants) draw no background.
+  `newton_optix` (`--extra optix`) traces Newton's scene in hardware on an RTX GPU with a recent driver: several
+  times faster than `newton_warp`, with small differences in shading.
 - `sim2real` adds the tutorial's physical randomization, scene colours, a camera mount that moves each episode,
   and photometric variation of the retina. Without it the scene camera sits at one place for every goal and
   actor. The gaze stays relative to the moved mount, and its teacher aims from it (`mount="tracked"`). The
   default actor also learns to predict the mount's move.
-- `chunking` makes each policy decision a plan of three control steps.
+- `chunking` makes each policy decision a plan of three control steps. The retina is rendered and encoded once per
+  decision, so a control step costs about a third as much; rendering and DINO are nearly all of a step's cost.
 - `cnn` and `num_layers`, described above, choose the actor and its cost.
 - `agent.algorithm.micro_batch_size=N` bounds the update's memory. A minibatch (`--minibatches`, 4 by default) is
   one optimizer step; its gradient is accumulated over microbatches of at most `N` samples, so a smaller `N`
@@ -111,4 +115,6 @@ uv run --extra fovi --extra leapp --with "lerobot[feetech]==0.6.1" python -m isa
 
 `run` drives the arm through LeRobot, the version the tutorial's own robot scripts use. It stays read-only unless `--execute` is given with a verified joint map and a start pose, as described in
 [SIM2REAL.md](SIM2REAL.md). Without `--camera_model`, the export uses the simulated camera; such a bundle can be
-checked in simulation with `train.py play --deployment_bundle`, but `run` refuses to execute it.
+checked in simulation with `train.py play --deployment_bundle`, but `run` refuses to execute it. That check
+compares the bundle with the simulator's own encoder one image at a time, so it needs
+`env.observations.vision.tokens.params.batch_size=1` and `env.observations.vision.tokens.params.compiled=false`.

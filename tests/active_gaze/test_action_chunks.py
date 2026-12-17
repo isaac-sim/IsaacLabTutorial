@@ -23,10 +23,19 @@ class ControlEnv:
         self.episode_length_buf = torch.zeros(3, dtype=torch.long)
         self.index = 0
         self.calls = []
+        self.vision_reads = 0
+        self.observation_manager = SimpleNamespace(compute_group=self.read_vision)
+
+    def read_vision(self, group):
+        assert group == "vision" and self.refresh_policy_vision
+        self.vision_reads += 1
+        return torch.full((3, 1), float(self.index))
 
     def get_observations(self):
         return TensorDict(
             dict(
+                # A step's own observations carry the retina cached at the last decision.
+                vision=torch.full((3, 1), -1.0),
                 proprio=torch.full((3, 2), float(self.index)),
                 privileged=torch.full((3, 3), float(self.index)),
                 oracle=torch.tensor([[self.index / 10, 0.0, 1.0]]).expand(3, -1).clone(),
@@ -63,12 +72,28 @@ def test_chunk_boundary_discounts_timeouts_idle_suffixes_and_fresh_oracle_target
     torch.testing.assert_close(info["chunk_oracle"][2, :, 0], torch.arange(4) / 10)
     assert info["chunk_oracle"][0, 1:, 2].sum() == 0
     assert "time_outs" not in info  # No second, native one-step timeout bootstrap.
-    assert [(render, fresh) for _, render, fresh in control.calls] == [(False, False)] * 3 + [(True, True)]
+    # No control step refreshes the retina, and only the last one renders.
+    assert [(render, fresh) for _, render, fresh in control.calls] == [(False, False)] * 3 + [(True, False)]
+    assert control.vision_reads == 0 and (obs["vision"] == -1).all()
     assert torch.count_nonzero(control.calls[1][0][0]) == 0
     assert torch.count_nonzero(control.calls[2][0][:2]) == 0
     assert torch.equal(control.calls[3][0][2], torch.ones(5))
     assert obs["chunk_valid"].all()  # Next decision starts a fresh plan for every row.
     assert control.render_enabled and control.refresh_policy_vision
+
+
+def test_a_decision_reads_the_retina_once_after_its_plan():
+    control = ControlEnv()
+    env = ActionChunkWrapper(control, 4, 0.5, critic_groups=["proprio"], vision_groups=["vision"])
+    obs, _, _, info = env.step(torch.ones(3, 20))
+    assert control.vision_reads == 1
+    # The retina is of the scene after the plan's four steps; the timeout's critic state is not touched.
+    assert (obs["vision"] == 4).all() and (env.get_observations()["vision"] == 4).all()
+    assert info["chunk_timeout_observations"]["proprio"][1, 0] == 2
+    env.step(torch.ones(3, 20), control_steps=2)
+    assert control.vision_reads == 2
+    with pytest.raises(ValueError, match="vision group"):
+        ActionChunkWrapper(ControlEnv(), 4, 0.5, critic_groups=["proprio"], vision_groups=["proprio"])
 
 
 def test_unexecuted_actions_have_no_likelihood_or_entropy_gradient():

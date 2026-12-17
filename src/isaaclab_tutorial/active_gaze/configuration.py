@@ -151,5 +151,7 @@ def describe(env, agent) -> dict:
     )
     if dino:
         tokens = env.observations.vision.tokens.params
-        result["dino"] = {name: tokens[name] for name in ("checkpoint", "revision", "batch_size", "num_layers")}
+        result["dino"] = {
+            name: tokens[name] for name in ("checkpoint", "revision", "batch_size", "num_layers", "compiled")
+        }
     return result

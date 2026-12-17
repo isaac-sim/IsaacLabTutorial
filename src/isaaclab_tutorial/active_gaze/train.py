@@ -84,8 +84,12 @@ def main():
         parser.error("play requires --checkpoint")
     if args.deployment_bundle and (args.mode != "play" or chunk_size != 1):
         parser.error("deployment_bundle plays single-step policies only")
-    if args.deployment_bundle and description.get("dino", {}).get("batch_size") != 1:
-        parser.error("Deployment parity requires env.observations.vision.tokens.params.batch_size=1")
+    dino = description.get("dino", {})
+    if args.deployment_bundle and (dino.get("batch_size") != 1 or dino.get("compiled")):
+        parser.error(
+            "Deployment parity requires env.observations.vision.tokens.params.batch_size=1 and"
+            " env.observations.vision.tokens.params.compiled=false"
+        )
     if args.deployment_bundle and description["sim2real"]:
         parser.error("Deployment playback compares against the unvaried retina; play it without sim2real")
     if args.deployment_camera and not args.deployment_bundle:
@@ -159,7 +163,9 @@ def main():
         if chunk_size > 1:
             from .learning.chunks import ActionChunkWrapper
 
-            env = ActionChunkWrapper(env, chunk_size, control_gamma, critic_groups=agent_cfg.obs_groups["critic"])
+            env = ActionChunkWrapper(
+                env, chunk_size, control_gamma, critic_groups=agent_cfg.obs_groups["critic"], vision_groups=["vision"]
+            )
         else:
             env.chunk_size = 1
         try:
