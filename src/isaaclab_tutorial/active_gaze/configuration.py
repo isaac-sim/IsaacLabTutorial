@@ -1,4 +1,4 @@
-"""Compose a run's configuration and describe what it trained, for resuming it and for using its policy later."""
+"""Compose a run's configuration and describe what it trained, for resuming and for robot deployment."""
 
 from __future__ import annotations
 
