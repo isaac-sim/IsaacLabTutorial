@@ -92,16 +92,16 @@ rates. `--checkpoint path/model_N.pt` resumes a run with its saved overrides, wh
 ## Play and inspect
 
 ```bash
-uv run --extra fovi python -m isaaclab_tutorial.active_gaze.train play --checkpoint runs/numbered/model_4999.pt --output runs/numbered_play
+uv run --extra fovi python -m isaaclab_tutorial.active_gaze.train play --checkpoint runs/numbered/model_4999.pt --diagnostics --output runs/numbered_play
 uv run --extra fovi python -m isaaclab_tutorial.active_gaze.train inspect --num_envs 4 --output runs/inspect presets=numbered,newton_warp
 ```
 
 `play` builds the run's saved configuration, without the training run's environment count, minibatches, save
-interval and seed; a `presets=` argument would replace the saved preset list. Both write videos and frames that show
-a dense camera next to the retina. The dense camera sits on the scene camera's mount and moves with it under
-`sim2real`. `inspect`
-sweeps the gaze through every reset category without a policy, and checks that resetting one environment leaves the
-others alone.
+interval and seed; a `presets=` argument would replace the saved preset list. Both write videos and frames of the
+retina. `inspect` always shows a dense camera next to it, and `play` does with `--diagnostics`; without it `play`
+renders the retina alone, which is cheaper when many environments are played for statistics. The dense camera sits
+on the scene camera's mount and moves with it under `sim2real`. `inspect` sweeps the gaze through every reset
+category without a policy, and checks that resetting one environment leaves the others alone.
 
 ## Deploy
 
