@@ -27,6 +27,7 @@ view-so101-resets = "isaaclab_tutorial.tasks.place_vial.reset.generator:view_mai
 
 [project.optional-dependencies]
 leapp = ["leapp==0.7.2"]
+optix = ["isaaclab[optix]"]
 ovphysx = ["isaaclab[ovphysx]"]
 ovrtx = ["isaaclab[ovrtx]"]
 video = ["isaaclab[video]"]
