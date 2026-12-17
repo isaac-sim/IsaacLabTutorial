@@ -102,21 +102,3 @@ a dense camera next to the retina. The dense camera sits on the scene camera's m
 `sim2real`. `inspect`
 sweeps the gaze through every reset category without a policy, and checks that resetting one environment leaves the
 others alone.
-
-## Deploy
-
-The default DINO policy runs on the real robot through a LEAPP bundle. The bundle samples the real camera's
-images on the simulator's retinal grid, so describe that camera as a `fovi.sensing.projection.CameraModel` in
-JSON: `model` (`pinhole` or `fisheye`), `image_size` (height, width), `intrinsics` (fx, fy, cx, cy) and OpenCV
-`distortion` coefficients.
-
-```bash
-uv run --extra fovi --extra leapp python -m isaaclab_tutorial.active_gaze.deployment.export --checkpoint runs/numbered/model_4999.pt --camera_model camera.json --output bundles/numbered
-uv run --extra fovi --extra leapp --with "lerobot[feetech]==0.6.1" python -m isaaclab_tutorial.active_gaze.deployment.run --bundle bundles/numbered --joint-map joint_map.json --port /dev/ttyACM0
-```
-
-`run` drives the arm through LeRobot, the version the tutorial's own robot scripts use. It stays read-only unless `--execute` is given with a verified joint map and a start pose, as described in
-[SIM2REAL.md](SIM2REAL.md). Without `--camera_model`, the export uses the simulated camera; such a bundle can be
-checked in simulation with `train.py play --deployment_bundle`, but `run` refuses to execute it. That check
-compares the bundle with the simulator's own encoder one image at a time, so it needs
-`env.observations.vision.tokens.params.batch_size=1` and `env.observations.vision.tokens.params.compiled=false`.

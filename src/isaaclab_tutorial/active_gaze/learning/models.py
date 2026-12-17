@@ -65,11 +65,7 @@ class VisionActor(MLPModel):
         return latent
 
     def as_jit(self):
-        raise NotImplementedError(
-            "Export the encoder, readout and MLP together with the active-gaze deployment export."
-        )
+        raise NotImplementedError("The actor reads DINO tokens, so it cannot be exported without its encoder.")
 
     def as_onnx(self, verbose=False):
-        raise NotImplementedError(
-            "Export the encoder, readout and MLP together with the active-gaze deployment export."
-        )
+        raise NotImplementedError("The actor reads DINO tokens, so it cannot be exported without its encoder.")

@@ -202,11 +202,11 @@ src/isaaclab_tutorial/
   tasks/velocity/config/microduck/                   Microduck environment, controls, and training configs
   tasks/velocity/mdp/                               walking commands, rewards, and task terms
   utils/                                            evaluation, LEAPP export, real-robot scripts
-  active_gaze/                                      ActiveGaze task, training script and deployment (fovi extra)
+  active_gaze/                                      ActiveGaze task and its training script (fovi extra)
 checkpoints/microduck/                              pretrained balance and walking policies
 scripts/                                           Microduck evaluation and inspection tools
 docs/SIM2REAL.md                                    training for and deploying to the real robot
-docs/ACTIVE_GAZE.md                                 the ActiveGaze task, from install to the real robot
+docs/ACTIVE_GAZE.md                                 the ActiveGaze task: install, train, play and inspect
 ```
 
 PhysX and OVRTX are available for sim-to-sim checks: install them with `uv sync --extra ovphysx --extra ovrtx`

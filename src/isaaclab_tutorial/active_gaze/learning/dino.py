@@ -91,7 +91,7 @@ class FrozenDino(nn.Module):
     The encoder runs in BF16 on a GPU, and the tokens stay in it: a rollout of them takes half the memory, and the
     mixed-precision actor reads them as they are. ``num_layers`` exits early, after that many transformer layers, to
     cut the cost of perception. ``compiled`` runs the encoder through ``torch.compile``, which is faster once its
-    first batches have compiled; an exported encoder stays uncompiled.
+    first batches have compiled.
     """
 
     def __init__(
