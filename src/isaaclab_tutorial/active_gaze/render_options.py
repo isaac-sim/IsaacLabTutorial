@@ -72,7 +72,7 @@ class EnvSpacingCfg(PresetCfg):
     # Newton's OptiX backend packs the worlds into one scene, each in a cell as wide as the whole batch is spread.
     # 8192 environments 0.9 m apart land up to 2.9 km from the origin, where float32 resolves 0.24 mm: shadow rays
     # start inside their own surface and speckle the image. Its worlds are traced apart, so in training they share
-    # the origin. A workaround until Newton packs each world about its own centre.
+    # the origin. A workaround for newton-physics/newton#6162.
     default = ENV_SPACING
     newton_optix = 0.0
 
