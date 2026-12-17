@@ -69,7 +69,8 @@ Useful presets and overrides:
 - `newton_warp` renders with Newton; the default is OVRTX path-traced RGB (`--extra ovrtx`). The faster
   OVRTX Minimal modes (`minimal_full_mdl`, `minimal_diffuse_mdl`, with `_shadows` variants) draw no background.
   `newton_optix` (`--extra optix`) traces Newton's scene in hardware on an RTX GPU with a recent driver: several
-  times faster than `newton_warp`, with small differences in shading.
+  times faster than `newton_warp`, with the same image but for a few edge pixels. It places every environment at
+  the origin, because its shadows speckle when thousands of environments are spread out.
 - `sim2real` adds the tutorial's physical randomization, scene colours, a camera mount that moves each episode,
   and photometric variation of the retina. Without it the scene camera sits at one place for every goal and
   actor. The gaze stays relative to the moved mount, and its teacher aims from it (`mount="tracked"`). The

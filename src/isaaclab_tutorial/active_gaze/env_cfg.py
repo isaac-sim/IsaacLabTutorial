@@ -55,7 +55,13 @@ from .goals import (
 )
 from .learning.dino import DEFAULT_CHECKPOINT, DEFAULT_REVISION
 from .learning.observations import DinoTokens
-from .render_options import CameraOutputCfg, CameraOutputNameCfg, CameraRenderSettingsCfg, FoviRendererCfg
+from .render_options import (
+    CameraOutputCfg,
+    CameraOutputNameCfg,
+    CameraRenderSettingsCfg,
+    EnvSpacingCfg,
+    FoviRendererCfg,
+)
 from .robot_geometry import spawn_without_wrist_camera
 from .sampling import ResetSampling
 from .sim2real import PHOTOMETRIC_RANGES, ExtrinsicsObservations, PhotometricVariation, randomize_camera_mount
@@ -356,7 +362,7 @@ class FinalObservationCfg(PresetCfg):
 class NearestEnvCfg(SO101VialEnvCfg):
     """Place the vial in any opening, seen through the foveated scene camera."""
 
-    scene: SceneCfg = SceneCfg(num_envs=128, env_spacing=0.9)
+    scene: SceneCfg = SceneCfg(num_envs=128, env_spacing=EnvSpacingCfg())
     actions: ActiveGazeActionsCfg = ActiveGazeActionsCfg()
     observations: ObservationsCfg = ObservationsCfg()
     events = preset(default=EventsCfg(), sim2real=ActiveGazeSim2RealEventsCfg())
@@ -374,7 +380,7 @@ class NearestEnvCfg(SO101VialEnvCfg):
 class NumberedEnvCfg(NearestEnvCfg):
     """Place each vial in the opening with its number."""
 
-    scene: NumberedSceneCfg = NumberedSceneCfg(num_envs=128, env_spacing=0.9)
+    scene: NumberedSceneCfg = NumberedSceneCfg(num_envs=128, env_spacing=EnvSpacingCfg())
     observations: NumberedObservationsCfg = NumberedObservationsCfg()
     events = preset(default=NumberedEventsCfg(), sim2real=NumberedSim2RealEventsCfg())
     rewards: NumberedRewardsCfg = NumberedRewardsCfg()

@@ -62,6 +62,17 @@ class CameraRenderSettingsCfg(PresetCfg):
 
 
 @configclass
+class EnvSpacingCfg(PresetCfg):
+    """Distance between neighbouring environments [m]."""
+
+    # Newton's OptiX backend packs the worlds into one scene, each in a cell as wide as the whole batch is spread.
+    # 8192 environments 0.9 m apart land up to 2.9 km from the origin, where float32 resolves 0.24 mm: shadow rays
+    # start inside their own surface and speckle the image. Its worlds are traced apart, so they share the origin.
+    default = 0.9
+    newton_optix = 0.0
+
+
+@configclass
 class FoviRendererCfg(PresetCfg):
     # Both renderers use the tutorial's dome and distant lights: Newton scales scene lights by the camera's exposure
     # (isaac-sim/IsaacLab#9770, in the locked Isaac Lab), so their RTX-scale intensities do not saturate its image.
