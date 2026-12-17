@@ -208,3 +208,6 @@ docs/SIM2REAL.md                                    training for and deploying t
 
 PhysX and OVRTX are available for sim-to-sim checks: install them with `uv sync --extra ovphysx --extra ovrtx`
 and run with `presets=physx,ovrtx`. The SO-101 task is not tuned for those backends.
+
+The camera task also renders with Newton's OptiX renderer, which ray traces in hardware on RTX GPUs: install it
+with `uv sync --extra optix` and run with `presets=newton_mjwarp,newton_optix`.
