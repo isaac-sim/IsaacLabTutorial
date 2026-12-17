@@ -56,6 +56,7 @@ from .goals import (
 from .learning.dino import DEFAULT_CHECKPOINT, DEFAULT_REVISION
 from .learning.observations import DinoTokens
 from .render_options import (
+    ENV_SPACING,
     CameraOutputCfg,
     CameraOutputNameCfg,
     CameraRenderSettingsCfg,
@@ -374,6 +375,11 @@ class NearestEnvCfg(SO101VialEnvCfg):
     def play_mode(self):
         super().play_mode()
         self.curriculum.reset_sampling.params["mode"] = "uniform"
+        self.spread_environments()
+
+    def spread_environments(self):
+        """Lay the environments out side by side for viewing, whatever spacing the renderer trains with."""
+        self.scene.env_spacing = ENV_SPACING
 
 
 @configclass

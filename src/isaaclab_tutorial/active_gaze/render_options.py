@@ -61,14 +61,19 @@ class CameraRenderSettingsCfg(PresetCfg):
     default = rtpt
 
 
+ENV_SPACING = 0.9
+"""Distance between neighbouring environments [m]."""
+
+
 @configclass
 class EnvSpacingCfg(PresetCfg):
-    """Distance between neighbouring environments [m]."""
+    """Distance between neighbouring environments in training [m]. Playback and ``inspect`` use :data:`ENV_SPACING`."""
 
     # Newton's OptiX backend packs the worlds into one scene, each in a cell as wide as the whole batch is spread.
     # 8192 environments 0.9 m apart land up to 2.9 km from the origin, where float32 resolves 0.24 mm: shadow rays
-    # start inside their own surface and speckle the image. Its worlds are traced apart, so they share the origin.
-    default = 0.9
+    # start inside their own surface and speckle the image. Its worlds are traced apart, so in training they share
+    # the origin. A workaround until Newton packs each world about its own centre.
+    default = ENV_SPACING
     newton_optix = 0.0
 
 

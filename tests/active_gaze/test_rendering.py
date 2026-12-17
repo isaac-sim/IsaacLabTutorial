@@ -85,8 +85,11 @@ def test_newton_presets_trace_shadowed_rgb_without_rtx_settings(preset, spacing)
     cfg, _, _ = compose([f"presets=numbered,{preset}"])
     eye = cfg.scene.eye
     assert eye.renderer_cfg.renderer_type == preset and eye.renderer_cfg.enable_shadows
-    # OptiX speckles when the environments are spread out, so its worlds share the origin.
+    # OptiX speckles when thousands of environments are spread out, so in training its worlds share the origin.
     assert cfg.scene.env_spacing == spacing
+    # Playback lays its few environments side by side on either renderer.
+    cfg.play_mode()
+    assert cfg.scene.env_spacing == 0.9
     # Both trace the stock tile order, which draws the same image as the others and is the fastest in Warp.
     assert eye.renderer_cfg.render_order == "tiled"
     assert eye.data_types == ["rgb"] and eye.render_settings == {}

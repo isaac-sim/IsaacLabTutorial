@@ -135,6 +135,7 @@ def main():
         cfg.scene.num_envs = args.num_envs
     elif args.mode == "inspect":
         cfg.curriculum.reset_sampling.params["mode"] = "uniform"
+        cfg.spread_environments()
     if args.diagnostics or args.mode == "inspect" or args.deployment_camera:
         add_diagnostic_camera(cfg)
     # A decision spans the chunk's control steps.
