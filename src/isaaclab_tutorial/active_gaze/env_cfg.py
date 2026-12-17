@@ -28,7 +28,6 @@ from isaaclab_fovi.sensors import FoveatedCameraCfg
 
 from isaaclab_tasks.utils import PresetCfg, preset
 
-from isaaclab_tutorial.assets.numbers import LABEL_ASSETS
 from isaaclab_tutorial.tasks.place_vial.config.so101.camera_env_cfg import CameraSim2RealEventsCfg, ProprioceptionCfg
 from isaaclab_tutorial.tasks.place_vial.config.so101.env_cfg import (
     ActionsCfg,
@@ -142,8 +141,8 @@ class SceneCfg(SO101SceneCfg):
 class NumberedSceneCfg(SceneCfg):
     """Vials numbered 1 to 4 in equal shares, and a rack with a number beside each opening."""
 
-    vial = SceneCfg().vial.replace(spawn=numbered_vials(SceneCfg().vial.spawn, str(LABEL_ASSETS)))
-    rack = SceneCfg().rack.replace(spawn=numbered_spawn(SceneCfg().rack.spawn, "rack", str(LABEL_ASSETS)))
+    vial = SceneCfg().vial.replace(spawn=numbered_vials(SceneCfg().vial.spawn))
+    rack = SceneCfg().rack.replace(spawn=numbered_spawn(SceneCfg().rack.spawn, "rack"))
 
     def __post_init__(self):
         super().__post_init__()
