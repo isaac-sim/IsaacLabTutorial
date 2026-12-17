@@ -948,6 +948,9 @@ dependencies = [
 ]
 
 [package.optional-dependencies]
+optix = [
+    { name = "newton", extra = ["optix"] },
+]
 ovphysx = [
     { name = "ovphysx" },
     { name = "ovstage" },
@@ -981,6 +984,9 @@ dependencies = [
 leapp = [
     { name = "leapp" },
 ]
+optix = [
+    { name = "isaaclab", extra = ["optix"] },
+]
 ovphysx = [
     { name = "isaaclab", extra = ["ovphysx"] },
 ]
@@ -1009,6 +1015,7 @@ dev = [
 [package.metadata]
 requires-dist = [
     { name = "isaaclab", git = "https://github.com/isaac-sim/IsaacLab.git?subdirectory=tools%2Fwheel_builder&branch=release%2F3.1.0" },
+    { name = "isaaclab", extras = ["optix"], marker = "extra == 'optix'", git = "https://github.com/isaac-sim/IsaacLab.git?subdirectory=tools%2Fwheel_builder&branch=release%2F3.1.0" },
     { name = "isaaclab", extras = ["ovphysx"], marker = "extra == 'ovphysx'", git = "https://github.com/isaac-sim/IsaacLab.git?subdirectory=tools%2Fwheel_builder&branch=release%2F3.1.0" },
     { name = "isaaclab", extras = ["ovrtx"], marker = "extra == 'ovrtx'", git = "https://github.com/isaac-sim/IsaacLab.git?subdirectory=tools%2Fwheel_builder&branch=release%2F3.1.0" },
     { name = "isaaclab", extras = ["video"], marker = "extra == 'video'", git = "https://github.com/isaac-sim/IsaacLab.git?subdirectory=tools%2Fwheel_builder&branch=release%2F3.1.0" },
@@ -1019,7 +1026,7 @@ requires-dist = [
     { name = "torchvision", specifier = "==0.26.0", index = "https://download.pytorch.org/whl/cu130" },
     { name = "wandb", marker = "extra == 'wandb'", specifier = "==0.26.1" },
 ]
-provides-extras = ["leapp", "ovphysx", "ovrtx", "video", "viser", "wandb"]
+provides-extras = ["leapp", "optix", "ovphysx", "ovrtx", "video", "viser", "wandb"]
 
 [package.metadata.requires-dev]
 dev = [
@@ -1432,6 +1439,9 @@ wheels = [
 ]
 
 [package.optional-dependencies]
+optix = [
+    { name = "warp-optix" },
+]
 sim = [
     { name = "mujoco-core" },
     { name = "mujoco-warp" },
@@ -2028,6 +2038,17 @@ wheels = [
     { url = "https://files.pythonhosted.org/packages/a4/3d/8a6dde7092eeba0ddb0d75359e2cc1c7b61947b6f73da0bb73ac7ef9e997/pyopengl_accelerate-3.1.10-cp312-cp312-manylinux2014_x86_64.manylinux_2_17_x86_64.manylinux_2_28_x86_64.whl", hash = "sha256:3282e7edd22d7126a3874c08ebcb146122031d0cea774c52f872ae56aaf17f39", size = 3279849, upload-time = "2025-08-18T02:33:25.628Z" },
     { url = "https://files.pythonhosted.org/packages/50/4f/b4de3294248fcf0739356cc3730fb651b2106ddbe05fc528307df4331955/pyopengl_accelerate-3.1.10-cp312-cp312-musllinux_1_2_x86_64.whl", hash = "sha256:7366b6be51aca799d6b4bfbe6a5e9e6e4b0968956d0920676498e6ac2b9ce028", size = 3140923, upload-time = "2025-08-18T02:33:27.106Z" },
     { url = "https://files.pythonhosted.org/packages/fe/1f/6e839b7ba4823c34f762d3f3e9e8f8405bd3e210314b60df862e030ad8ad/pyopengl_accelerate-3.1.10-cp312-cp312-win_amd64.whl", hash = "sha256:6fa0963d686462dc3a03d10123af385f012001c8b020e908774df29741136bd5", size = 389822, upload-time = "2025-08-18T02:33:29.685Z" },
+]
+
+[[package]]
+name = "pyoptix"
+version = "9.1.2"
+source = { registry = "https://pypi.org/simple" }
+sdist = { url = "https://files.pythonhosted.org/packages/8a/d3/9b5d1b045f5050a4e26541cc503b5a7dc56c38eba5a3ba7b553f6af4e89c/pyoptix-9.1.2.tar.gz", hash = "sha256:3984d4bd612287330264e9ea195e637c41d4df65fc79a69b92d63b305871763c", size = 8939502, upload-time = "2026-11-30T17:36:43.109Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/43/28/5f563d90728c3d1d098920a3f15b5eeb83218be60eb44aa8aa78dc6a9ef8/pyoptix-9.1.2-cp312-cp312-manylinux_2_26_aarch64.manylinux_2_28_aarch64.whl", hash = "sha256:cd4f810de2af1554c516dbd2ab5018155af5e625f17ab19b567b4d485414ddcf", size = 758454, upload-time = "2026-11-30T17:36:35.352Z" },
+    { url = "https://files.pythonhosted.org/packages/41/74/7ce4f620f6b27d760f0d4ce75604c1063115d8fd1d88ae20d93cda6a87d9/pyoptix-9.1.2-cp312-cp312-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl", hash = "sha256:ce7c4e1309446afdfa25f001ca6a12b5f006a8fb79a25a9d71d2c80962f4815c", size = 818048, upload-time = "2026-11-30T17:36:36.583Z" },
+    { url = "https://files.pythonhosted.org/packages/4b/f3/ef42c43c15930efb8b14c1fb580c83c53380c9071d4071231e054491a486/pyoptix-9.1.2-cp312-cp312-win_amd64.whl", hash = "sha256:80852bfddc514b683f50c9e0178ca549560d7f178a48ddd842fda52f02c103d2", size = 457744, upload-time = "2026-11-30T17:36:38.004Z" },
 ]
 
 [[package]]
@@ -2712,6 +2733,22 @@ dependencies = [
 ]
 wheels = [
     { url = "https://files.pythonhosted.org/packages/d9/20/83dc84753f28af05e30e66b58482163ed04d1b79c409f1bbbed21f11e6f9/warp_nn-0.5.0-py3-none-any.whl", hash = "sha256:d1910309d238f5ff6e9656c5b914355310c5ceb6f5a1431d3c2f2befad83f83b", size = 217803, upload-time = "2026-11-29T17:40:36.748Z" },
+]
+
+[[package]]
+name = "warp-optix"
+version = "0.3.3"
+source = { registry = "https://pypi.org/simple" }
+dependencies = [
+    { name = "numpy" },
+    { name = "pyoptix" },
+    { name = "warp-lang" },
+]
+sdist = { url = "https://files.pythonhosted.org/packages/59/9b/1271f871ab1e8080f11e950dca173f48aea6fcb773f44ff0ece3f35f4fd3/warp_optix-0.3.3.tar.gz", hash = "sha256:a9c5c3981b6079eb056c3598d47f90b63bafd348e939e6fe49394ba00df31aeb", size = 1091107, upload-time = "2026-12-08T08:40:17.342Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/2a/a3/ceea001c3a5e60818813dbe2ca575e5c21e0e71470253c6330897fe4a922/warp_optix-0.3.3-cp312-cp312-manylinux_2_26_aarch64.manylinux_2_28_aarch64.whl", hash = "sha256:7ae96d83cca5480674b1a1173088ca1819702ad5e9e0fa205b8c1d010bb3e28e", size = 821374, upload-time = "2026-12-08T08:40:13.122Z" },
+    { url = "https://files.pythonhosted.org/packages/64/29/ce85f5dc2ceccf17171de1719be0f41ba466c7d453dcd3c16748e65b0971/warp_optix-0.3.3-cp312-cp312-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl", hash = "sha256:f36c1151b66234db445e1622dcb01257fb43db1796d905a3f92d7c1a7ad08e8b", size = 861540, upload-time = "2026-12-08T08:40:14.623Z" },
+    { url = "https://files.pythonhosted.org/packages/21/4a/c71e9c992ef6be8992d718f24fed20e26986cb95eb81f136cffb709d5ae5/warp_optix-0.3.3-cp312-cp312-win_amd64.whl", hash = "sha256:b3ac45b360f272b2147297ff85566a80c7e2f6c066e0625795196c0cfea13744", size = 704368, upload-time = "2026-12-08T08:40:16.007Z" },
 ]
 
 [[package]]
