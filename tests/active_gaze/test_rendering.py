@@ -62,11 +62,11 @@ def test_dino_consumes_the_selected_output_and_receives_only_encoder_arguments(m
 
     monkeypatch.setattr(observations, "FrozenDino", Encoder)
     output = "simple_shading_full_mdl"
-    params = dict(reference="local", checksum=None, batch_size=8, num_layers=6, data_type=output, photometric=None)
+    params = dict(checkpoint="repo", revision="commit", batch_size=8, num_layers=6, data_type=output, photometric=None)
     eye = SimpleNamespace(data=SimpleNamespace(output={output: SimpleNamespace(torch=image)}))
     env = SimpleNamespace(device="cpu", num_envs=2, scene={"eye": eye})
     term = observations.DinoTokens(SimpleNamespace(params=params), env)
-    assert received == dict(reference="local", checksum=None, batch_size=8, num_layers=6)
+    assert received == dict(checkpoint="repo", revision="commit", batch_size=8, num_layers=6)
     assert term(env, **params) is image
 
 
@@ -143,7 +143,7 @@ def test_visual_observations_refresh_only_at_policy_boundaries(monkeypatch, kind
 
     monkeypatch.setattr(observations, "FrozenDino", Encoder)
     env = SimpleNamespace(device="cpu", num_envs=2, scene={"eye": Camera()}, refresh_policy_vision=False)
-    params = {} if kind == "cnn" else dict(reference="local", checksum=None, batch_size=2)
+    params = {} if kind == "cnn" else dict(checkpoint="repo", revision="commit", batch_size=2)
     if kind == "varied_dino":
         params["photometric"] = PHOTOMETRIC_RANGES
     term_type = SceneRGB if kind == "cnn" else observations.DinoTokens

@@ -126,8 +126,8 @@ def describe(env, agent) -> dict:
         tokens = env.observations.vision.tokens.params
         result.update(
             dino=dict(
-                reference=tokens["reference"],
-                checksum=tokens["checksum"],
+                checkpoint=tokens["checkpoint"],
+                revision=tokens["revision"],
                 batch_size=tokens["batch_size"],
                 num_layers=tokens["num_layers"],
             ),

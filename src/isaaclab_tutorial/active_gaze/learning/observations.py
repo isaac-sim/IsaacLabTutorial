@@ -31,8 +31,8 @@ class DinoTokens(ManagerTermBase):
     def __call__(
         self,
         env,
-        reference: str,
-        checksum: str | None,
+        checkpoint: str,
+        revision: str,
         batch_size: int,
         num_layers: int | None = None,
         data_type: str = "rgb",

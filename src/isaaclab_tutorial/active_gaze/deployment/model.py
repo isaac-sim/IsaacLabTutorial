@@ -51,11 +51,10 @@ class CameraPolicy(nn.Module):
         return self.policy(proprio, self.retina(rgb, proprio[:, GAZE] * self.field_radius_deg))
 
 
-def load_policy(checkpoint: Path, camera_model: dict, device: str, dino: str | None = None):
+def load_policy(checkpoint: Path, camera_model: dict, device: str):
     """Load trusted local training artifacts and validate their supported contract.
 
-    ``camera_model`` describes the real camera as :class:`fovi.sensing.projection.CameraModel` fields. ``dino``
-    overrides the run's DINO reference, for example with a local bundle of the same checkpoint.
+    ``camera_model`` describes the real camera as :class:`fovi.sensing.projection.CameraModel` fields.
     """
     run = json.loads(checkpoint.with_name(RUN_FILE).read_text())
     config = json.loads(checkpoint.with_name("agent.json").read_text())
@@ -85,9 +84,7 @@ def load_policy(checkpoint: Path, camera_model: dict, device: str, dino: str | N
     actor = LanguageVisionActor(obs, config["obs_groups"], "actor", 8, **options).eval()
     actor.load_state_dict(state, strict=True)
     settings = run["dino"]
-    encoder = FrozenDino(
-        dino or settings["reference"], settings["checksum"], batch_size=1, num_layers=settings["num_layers"]
-    )
+    encoder = FrozenDino(settings["checkpoint"], settings["revision"], batch_size=1, num_layers=settings["num_layers"])
     retinal = RetinalPolicy(encoder, FlatActor(actor)).to(device).eval()
     sampler = SoftwareRetina(camera_model, retina["fov_deg"], retina["cmf_a_deg"], retina["resolution"])
     dense = CameraPolicy(sampler, retinal, run["gaze"]["field_radius_deg"])

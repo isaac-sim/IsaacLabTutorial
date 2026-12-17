@@ -21,6 +21,10 @@ uv sync --locked --extra fovi
 
 The critic sees the privileged state, including the target opening, in every variant.
 
+`dino_language` downloads its encoder from Hugging Face on first use:
+[`fovi-pytorch/fovi-dinov3-splus_omni-warped-cartesian_res-128_in1k`](https://huggingface.co/fovi-pytorch/fovi-dinov3-splus_omni-warped-cartesian_res-128_in1k),
+at a pinned commit, under the DINOv3 License in that repository.
+
 ## Gaze
 
 - The camera is an ideal square pinhole; the retina spans its field of view, so the gaze can reach anything the

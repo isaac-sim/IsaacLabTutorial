@@ -53,7 +53,7 @@ from .goals import (
     target_placement_features,
 )
 from .language import instruction_index
-from .learning.dino import DEFAULT_CHECKPOINT, DEFAULT_MD5
+from .learning.dino import DEFAULT_CHECKPOINT, DEFAULT_REVISION
 from .learning.observations import DinoTokens
 from .render_options import CameraOutputCfg, CameraOutputNameCfg, CameraRenderSettingsCfg, FoviRendererCfg
 from .robot_geometry import spawn_without_wrist_camera
@@ -257,8 +257,8 @@ class VisionCfg(ObservationGroupCfg):
     tokens = ObservationTermCfg(
         func=DinoTokens,
         params=dict(
-            reference=DEFAULT_CHECKPOINT,
-            checksum=DEFAULT_MD5,
+            checkpoint=DEFAULT_CHECKPOINT,
+            revision=DEFAULT_REVISION,
             batch_size=128,
             # Transformer layers to run before exiting; None runs all of them.
             num_layers=None,

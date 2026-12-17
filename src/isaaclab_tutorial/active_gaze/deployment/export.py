@@ -47,7 +47,7 @@ def export_node(model, inputs: dict, output: Path):
     return leapp.InferenceManager(str(yaml)), yaml
 
 
-def export(checkpoint: Path, output: Path, camera_model: dict | None = None, dino: str | None = None, device="cuda:0"):
+def export(checkpoint: Path, output: Path, camera_model: dict | None = None, device="cuda:0"):
     """Export a checkpoint for the real camera ``camera_model``; without one, for the simulated camera."""
     if device != "cuda:0":
         raise ValueError("Export on cuda:0; select the physical GPU with CUDA_VISIBLE_DEVICES")
@@ -59,7 +59,7 @@ def export(checkpoint: Path, output: Path, camera_model: dict | None = None, din
         raise ValueError(f"Deployment runs the policy at {POLICY_HZ} Hz and motor targets at {TARGET_HZ} Hz")
     calibrated = camera_model is not None
     camera_model = camera_model or run["retina"]["camera_model"]
-    dense, original, run = load_policy(checkpoint, camera_model, device, dino)
+    dense, original, run = load_policy(checkpoint, camera_model, device)
     output.mkdir(parents=True)
     retina = run["retina"]
     gaze = run["gaze"]
@@ -78,7 +78,7 @@ def export(checkpoint: Path, output: Path, camera_model: dict | None = None, din
         instruction=run["instructions"][0],
         source_sha256=hashlib.sha256(checkpoint.read_bytes()).hexdigest(),
         source_checkpoint=checkpoint.name,
-        dino=dict(checksum=run["dino"]["checksum"], num_layers=run["dino"]["num_layers"]),
+        dino={name: run["dino"][name] for name in ("checkpoint", "revision", "num_layers")},
         versions={name: importlib.metadata.version(name) for name in ("torch", "fovi", "leapp")},
         rgb_layout="BHWC_uint8",
         retinal_sampling="bilinear_border_mask_round_uint8",
@@ -148,7 +148,6 @@ def main():
         type=Path,
         help="The real camera's CameraModel fields as JSON. Required on hardware; defaults to the simulated camera.",
     )
-    parser.add_argument("--dino", help="Local Fovi bundle of the run's DINO checkpoint; defaults to the run's.")
     parser.add_argument("--device", default="cuda:0")
     args = parser.parse_args()
     torch.set_num_threads(4)
@@ -156,7 +155,6 @@ def main():
         args.checkpoint.resolve(),
         args.output.resolve(),
         json.loads(args.camera_model.read_text()) if args.camera_model else None,
-        args.dino,
         args.device,
     )
 

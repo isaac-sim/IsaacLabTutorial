@@ -1,37 +1,28 @@
 """Frozen omni-foveated DINOv3 with the checkpoint's trained patch geometry."""
 
-import json
+from pathlib import Path
 
 import torch
 from torch import nn
 
-DEFAULT_CHECKPOINT = "wandb://nvidia/knnconv/5mgxp8y3#final_weights.pth"
-DEFAULT_MD5 = "jsCUwCzwnDd1RRBPk8OVhQ=="
+DEFAULT_CHECKPOINT = "fovi-pytorch/fovi-dinov3-splus_omni-warped-cartesian_res-128_in1k"
+"""Hugging Face repository of the omni-foveated DINOv3 ViT-S+."""
+DEFAULT_REVISION = "086795d40fe1c1ef8ecb973946f057183d537ec8"
+"""Commit of :data:`DEFAULT_CHECKPOINT` the task loads."""
 
 
-def load_backbone(reference: str, checksum: str | None) -> nn.Module:
-    """Restore Fovi weights, including trained parametrizations, then fold LoRA."""
-    from fovi.models import resolve_model_path
+def load_backbone(checkpoint: str, revision: str) -> nn.Module:
+    """Restore Fovi weights from Hugging Face, including trained parametrizations, then fold LoRA.
+
+    The first use downloads the repository at ``revision``; later uses read Hugging Face's cache.
+    """
     from fovi.models.dinov3 import build_fovi_dinov3
     from fovi.models.loading import load_config
+    from huggingface_hub import snapshot_download
     from omegaconf import open_dict
     from torch.nn.utils import parametrize
 
-    remote = reference.startswith("wandb:")
-    path = resolve_model_path(reference, expected_checkpoint_md5=checksum if remote else None)
-    if not path.is_dir():
-        raise ValueError("Pass a Fovi model bundle directory, including its configuration and source.json.")
-    if not remote and checksum is not None:
-        # Fovi reserializes downloaded weights, so their file hash differs from
-        # W&B's original. Preserve the bundle's original source identity and sizes,
-        # following Fovi's cached-bundle validation contract.
-        source = json.loads((path / "source.json").read_text())
-        if (
-            source["md5"] != checksum
-            or source["state_dict_size"] != (path / "state_dict.pth").stat().st_size
-            or source["config_size"] != (path / "resolved_config.yaml").stat().st_size
-        ):
-            raise ValueError(f"DINO bundle provenance or size mismatch: {path}")
+    path = Path(snapshot_download(checkpoint, revision=revision))
     cfg, packed, key = load_config(path.name, True, path.parent, device="cpu")
     if cfg.model.arch != "fovi_dinov3" or cfg.saccades.mode != "warped_cartesian_as_grid":
         raise ValueError("Expected a Fovi DINOv3 warped_cartesian_as_grid checkpoint.")
@@ -47,8 +38,7 @@ def load_backbone(reference: str, checksum: str | None) -> nn.Module:
         # The complete fine-tuned state below replaces every base-model weight.
         # Only the base architecture/processor configuration is needed here.
         cfg.pretrained_model.load_weights = False
-        if (path / "base_model").is_dir():
-            cfg.pretrained_model.path = str(path / "base_model")
+        cfg.pretrained_model.path = str(path / "backbone")
     backbone = build_fovi_dinov3(cfg, device="cpu")
     prefix = "network.backbone."
     state = {
@@ -103,15 +93,15 @@ class FrozenDino(nn.Module):
 
     def __init__(
         self,
-        reference: str = DEFAULT_CHECKPOINT,
-        checksum: str | None = DEFAULT_MD5,
+        checkpoint: str = DEFAULT_CHECKPOINT,
+        revision: str = DEFAULT_REVISION,
         batch_size: int = 128,
         num_layers: int | None = None,
     ):
         super().__init__()
         if batch_size <= 0:
             raise ValueError("DINO batch size must be positive.")
-        self.backbone = keep_layers(load_backbone(reference, checksum), num_layers)
+        self.backbone = keep_layers(load_backbone(checkpoint, revision), num_layers)
         self.batch_size = batch_size
         self.register_buffer("mean", torch.tensor((0.485, 0.456, 0.406))[None, :, None, None])
         self.register_buffer("std", torch.tensor((0.229, 0.224, 0.225))[None, :, None, None])
