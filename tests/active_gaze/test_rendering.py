@@ -96,7 +96,7 @@ def test_numbered_products_request_denoising_without_aa(mode, output, shadows):
         view_count=1,
         device="cpu",
     )
-    data = OVRTXCameraRenderData(spec, "TestCamera", list(spec.camera_prim_paths))
+    data = OVRTXCameraRenderData(spec, "TestCamera", list(spec.camera_prim_paths), max_envs_per_render_product="all")
     layer = build_render_product_as_string(spec, data, device_id=0, enable_shadows=shadows)
     stage = Usd.Stage.CreateInMemory()
     stage.GetRootLayer().ImportFromString(layer)
