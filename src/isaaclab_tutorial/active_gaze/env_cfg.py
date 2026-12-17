@@ -1,14 +1,15 @@
 """SO-101 vial placement seen through a foveated scene camera whose gaze the policy moves.
 
 The task is the tutorial's state task with the actor's state replaced by the camera's retina, the gaze and
-proprioception. The critic keeps the full state. Select a variant with ``presets=``; the same name selects its agent
-in :mod:`.agents`:
+proprioception. The critic keeps the full state. ``presets=`` selects the goal and the policy architecture; the same
+name selects the agent in :mod:`.agents`:
 
-* ``nearest``: place the vial in any opening, with a CNN policy.
-* ``numbered``: place each vial in the opening with its number, with a CNN policy (default).
-* ``dino_language``: numbered, with frozen foveated DINO tokens and a language instruction.
+* ``nearest``: the goal is any opening; a CNN policy.
+* ``numbered``: the goal is the opening with the vial's number; a CNN policy (default).
+* ``dino_language``: a policy architecture on the numbered goal, which reads frozen foveated DINO tokens and a
+  language instruction in place of the CNN's image.
 
-A matched non-foveated model is any variant with a large CMF constant, for example ``env.scene.eye.cmf_a_deg=1000``.
+A matched non-foveated model is any of these with a large CMF constant, for example ``env.scene.eye.cmf_a_deg=1000``.
 """
 
 from __future__ import annotations
@@ -396,7 +397,8 @@ class NumberedEnvCfg(NearestEnvCfg):
 
 @configclass
 class LanguageEnvCfg(NumberedEnvCfg):
-    """Numbered placement from frozen foveated DINO tokens and a language instruction."""
+    """The numbered goal as the DINO and language policy observes it: frozen foveated DINO tokens of a 128 x 128
+    retina and an instruction. The task is otherwise :class:`NumberedEnvCfg`."""
 
     scene: NumberedSceneCfg = NumberedSceneCfg(
         num_envs=128, env_spacing=0.9, eye=NUMBERED_CAMERA.replace(foveated_res=128)
@@ -406,7 +408,8 @@ class LanguageEnvCfg(NumberedEnvCfg):
 
 @configclass
 class ActiveGazeEnvCfg(PresetCfg):
-    """Task variants; each name also selects its agent."""
+    """The two goals, and the DINO and language policy architecture on the numbered goal; each name also selects
+    its agent."""
 
     nearest = NearestEnvCfg()
     numbered = NumberedEnvCfg()

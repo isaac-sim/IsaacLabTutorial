@@ -11,15 +11,25 @@ policy libraries:
 uv sync --locked --extra fovi
 ```
 
-## Variants
+## Goals and policy architectures
 
-| Preset | Goal | Actor |
-| --- | --- | --- |
-| `numbered` (default) | The opening with the vial's number | CNN on the 64×64 retina, proprioception and gaze |
-| `nearest` | Any opening, as in the state task | CNN on the 64×64 retina, proprioception and gaze |
-| `dino_language` | The opening with the vial's number | Frozen foveated DINOv3 on the 128×128 retina, fused with an instruction |
+The task has two goals:
 
-The critic sees the privileged state, including the target opening, in every variant.
+| Preset | Goal |
+| --- | --- |
+| `numbered` (default) | The opening with the vial's number |
+| `nearest` | Any opening, as in the state task |
+
+and two policy architectures:
+
+| Preset | Actor |
+| --- | --- |
+| (default) | CNN on the 64×64 retina, proprioception and gaze |
+| `dino_language` | Frozen foveated DINOv3 on the 128×128 retina, fused with an instruction, proprioception and gaze |
+
+`dino_language` changes what the actor is and what it reads, not the task: it trains on the numbered goal, with
+the same scene, rewards and resets. The critic sees the privileged state, including the target opening, with
+either goal and either architecture.
 
 `dino_language` downloads its encoder from Hugging Face on first use:
 [`fovi-pytorch/fovi-dinov3-splus_omni-warped-cartesian_res-128_in1k`](https://huggingface.co/fovi-pytorch/fovi-dinov3-splus_omni-warped-cartesian_res-128_in1k),

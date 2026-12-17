@@ -1,4 +1,4 @@
-"""PPO agents of the active-gaze variants, with gaze supervision by the teacher.
+"""PPO agents of the active-gaze task, with gaze supervision by the teacher.
 
 Presets: ``no_gaze_supervision`` turns the teacher's gaze loss off, ``chunking`` makes each decision a plan of three
 control actions, ``finetune`` lowers the learning rate to warm-start from a checkpoint, and ``sim2real`` adds the
@@ -95,7 +95,8 @@ class LanguagePPORunnerCfg(ActiveGazePPORunnerCfg):
 
 @configclass
 class ActiveGazeAgentCfg(PresetCfg):
-    """Agents of the task variants in :class:`~.env_cfg.ActiveGazeEnvCfg`, selected by the same names."""
+    """Agents for the presets of :class:`~.env_cfg.ActiveGazeEnvCfg`, selected by the same names: the CNN agent for
+    both goals, and the DINO and language agent for ``dino_language``."""
 
     nearest = ActiveGazePPORunnerCfg()
     numbered = nearest
