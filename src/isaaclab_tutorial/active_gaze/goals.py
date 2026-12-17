@@ -204,6 +204,8 @@ class NumberedResetFromDataset(ResetFromDataset):
         self.row_weights = phase_balanced_row_weights(self.states["phase"], cfg.params["phase_weights"])
         self.sequential_rows = self.row_weights.nonzero().flatten()
         self.cursor = 0
+        self.cap_cursors = [0, 0, 0, 0]
+        """Where sequential playback continues among each cap's rows."""
         self.vial_number = scene_vial_numbers(env)
         """Number on each environment's vial, from 1 to 4, shape (num_envs,)."""
         self.target_hole = self.vial_number - 1
@@ -243,13 +245,16 @@ class NumberedResetFromDataset(ResetFromDataset):
         saved_rows, saved_cursor = self.sequential_rows, self.cursor
         if sequential:
             rows = torch.empty_like(ids)
-            for target in targets.unique():
+            # Each cap walks its own rows, so every cap's environments see all of them in turn.
+            for target in targets.unique().tolist():
                 available = saved_rows[self.states["target_hole"][saved_rows] == target]
                 if not len(available):
-                    raise ValueError(f"No sequential reset rows for cap {int(target) + 1}")
+                    raise ValueError(f"No sequential reset rows for cap {target + 1}")
                 mask = targets == target
-                ranks = torch.arange(int(mask.sum()), device=env.device) + saved_cursor
+                count = int(mask.sum())
+                ranks = torch.arange(count, device=env.device) + self.cap_cursors[target]
                 rows[mask] = available[ranks % len(available)]
+                self.cap_cursors[target] = (self.cap_cursors[target] + count) % len(available)
         else:
             rows = sample_matching_rows(self.row_weights, targets)
         # The stock reset restores the chosen rows through its sequential path.
@@ -257,8 +262,7 @@ class NumberedResetFromDataset(ResetFromDataset):
         try:
             super().__call__(env, ids, dataset_path, phase_weights, True, **perturbation)
         finally:
-            self.sequential_rows = saved_rows
-            self.cursor = saved_cursor + len(ids) if sequential else saved_cursor
+            self.sequential_rows, self.cursor = saved_rows, saved_cursor
 
 
 def target_holes(env) -> torch.Tensor | None:

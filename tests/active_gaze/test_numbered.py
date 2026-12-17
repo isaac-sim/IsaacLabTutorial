@@ -80,6 +80,7 @@ def test_partial_resets_preserve_cap_and_restore_matching_stock_rows(monkeypatch
     reset.row_weights = torch.ones(32)
     reset.sequential_rows = torch.arange(32)
     reset.cursor = 0
+    reset.cap_cursors = [0, 0, 0, 0]
 
     def restore(self, env, ids, path, phases, sequential, **perturbation):
         assert sequential
@@ -92,6 +93,25 @@ def test_partial_resets_preserve_cap_and_restore_matching_stock_rows(monkeypatch
             assert torch.equal(reset.target_hole, numbers - 1)
             assert env._so101_reset_row[[1, 3]].tolist() == [-1, -1]
             assert torch.equal(env._so101_reset_row[[0, 2]] % 4, numbers[[0, 2]] - 1)
+
+
+def test_sequential_playback_walks_every_row_of_each_cap(monkeypatch):
+    from isaaclab_tutorial.active_gaze.goals import ResetFromDataset
+
+    # Eight environments, two per cap, and eight rows per cap: as many rows as environments, the case in which a
+    # cursor shared by the caps would hand every reset the same two rows.
+    env = SimpleNamespace(num_envs=8, device="cpu")
+    reset = numbered_reset(torch.arange(4).repeat(2))
+    reset.states = {"target_hole": torch.arange(4).repeat(8)}
+    reset.sequential_rows = torch.arange(32)
+    reset.cursor = 0
+    reset.cap_cursors = [0, 0, 0, 0]
+    seen = []
+    monkeypatch.setattr(ResetFromDataset, "__call__", lambda self, *args, **kwargs: seen.append(self.sequential_rows))
+    for _ in range(4):
+        reset(env, None, "unused", [], sequential=True)
+    assert torch.equal(torch.cat(seen).sort().values, torch.arange(32))
+    assert reset.cursor == 0 and torch.equal(reset.sequential_rows, torch.arange(32))
 
 
 def test_numbered_configuration_keeps_the_target_in_the_critic_only():
