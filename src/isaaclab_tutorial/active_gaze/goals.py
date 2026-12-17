@@ -8,7 +8,6 @@ from __future__ import annotations
 
 from copy import deepcopy
 from dataclasses import fields
-from pathlib import Path
 
 import numpy as np
 import torch
@@ -39,6 +38,7 @@ from isaaclab_tutorial.tasks.place_vial.mdp.task import (
 )
 from isaaclab_tutorial.tasks.place_vial.mdp.terminations import placement_success
 
+from .number_labels import attach_number_label
 from .sampling import PHASE_NAMES
 
 NEAR_GOAL_DISTANCE = 0.045
@@ -55,16 +55,6 @@ VIAL_NUMBER_ATTRIBUTE = "tutorial:vialNumber"
 """USD attribute that records a vial prototype's number."""
 
 
-def _attach_label(stage, path, asset_path, position, size, rotation=0.0):
-    from pxr import UsdGeom
-
-    label = UsdGeom.Xform.Define(stage, path)
-    label.GetPrim().GetReferences().AddReference(str(asset_path))
-    label.AddTranslateOp().Set(position)
-    label.AddRotateZOp().Set(rotation)
-    label.AddScaleOp().Set((size, size, size))
-
-
 @clone
 def spawn_numbered(prim_path, cfg, translation=None, orientation=None, **kwargs):
     """Add render-only number labels; keep every collision and contact parameter of the plain asset."""
@@ -73,20 +63,15 @@ def spawn_numbered(prim_path, cfg, translation=None, orientation=None, **kwargs)
         from pxr import Sdf
 
         prim.CreateAttribute(VIAL_NUMBER_ATTRIBUTE, Sdf.ValueTypeNames.Int).Set(cfg.vial_number)
-        _attach_label(
-            prim.GetStage(),
-            f"{prim_path}/Number",
-            Path(cfg.number_label_assets) / f"number_{cfg.vial_number}.usda",
-            CAP_LABEL_POSITION,
-            CAP_LABEL_SIZE,
-            90.0,
+        attach_number_label(
+            prim.GetStage(), f"{prim_path}/Number", cfg.vial_number, CAP_LABEL_POSITION, CAP_LABEL_SIZE, 90.0
         )
     else:
         for i, (center, offset) in enumerate(zip(RACK_HOLE_CENTERS, RACK_LABEL_OFFSETS, strict=True)):
-            _attach_label(
+            attach_number_label(
                 prim.GetStage(),
                 f"{prim_path}/Number{i}",
-                Path(cfg.number_label_assets) / f"number_{i + 1}.usda",
+                i + 1,
                 (center[0] + offset[0], center[1] + offset[1], RACK_RIM_HEIGHT + 0.0002),
                 RACK_LABEL_SIZE,
                 90.0,
@@ -101,22 +86,20 @@ class NumberedSpawnCfg(VialSpawnCfg):
     func = spawn_numbered
     numbered_kind: str = "vial"
     """``"vial"`` for one label on the cap, ``"rack"`` for one label beside each opening."""
-    number_label_assets: str = ""
-    """Directory of the ``number_<n>.usda`` label assets."""
     vial_number: int = 1
     """Number on a vial's cap, from 1 to 4."""
 
 
-def numbered_spawn(spawn, kind: str, label_assets: str) -> NumberedSpawnCfg:
+def numbered_spawn(spawn, kind: str) -> NumberedSpawnCfg:
     """The numbered version of a vial or rack spawn configuration, with the same physical fields."""
     values = {field.name: deepcopy(getattr(spawn, field.name)) for field in fields(spawn) if field.init}
     values.pop("func", None)
-    return NumberedSpawnCfg(**values, numbered_kind=kind, number_label_assets=label_assets)
+    return NumberedSpawnCfg(**values, numbered_kind=kind)
 
 
-def numbered_vials(spawn, label_assets: str) -> MultiAssetSpawnerCfg:
+def numbered_vials(spawn) -> MultiAssetSpawnerCfg:
     """Four vial variants numbered 1 to 4, cloned in equal shares."""
-    vial = numbered_spawn(spawn, "vial", label_assets)
+    vial = numbered_spawn(spawn, "vial")
     variants = [vial.replace(vial_number=number) for number in range(1, 5)]
     return MultiAssetSpawnerCfg(assets_cfg=variants, activate_contact_sensors=vial.activate_contact_sensors)
 
