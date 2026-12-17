@@ -224,6 +224,47 @@ def test_auxiliary_updates_shared_vision_without_leaking_labels():
     assert metrics["extrinsics"] > 0 and metrics["oracle_valid"] == 0
 
 
+def test_microbatches_accumulate_the_minibatch_gradient():
+    from rsl_rl.models import MLPModel
+    from rsl_rl.storage import RolloutStorage
+
+    from isaaclab_tutorial.active_gaze.pose_ppo import ExtrinsicsPPO
+
+    def gradients(micro_batch_size):
+        torch.manual_seed(0)
+        actor, obs = make_actor(True)
+        # Some of the teacher's labels are invalid, so the gaze loss averages over fewer rows than the others.
+        obs["oracle"] = torch.cat((torch.randn(4, 2), torch.tensor([1.0, 0.0, 1.0, 1.0])[:, None]), dim=-1)
+        critic = MLPModel(obs, {"critic": ["critic"]}, "critic", 1, hidden_dims=[16])
+        algorithm = ExtrinsicsPPO(
+            actor,
+            critic,
+            RolloutStorage("rl", 4, 2, obs, [8]),
+            micro_batch_size=micro_batch_size,
+            num_learning_epochs=1,
+            num_mini_batches=1,
+            schedule="fixed",
+        )
+        with torch.no_grad():
+            for _ in range(2):
+                algorithm.act(obs)
+                algorithm.process_env_step(obs, torch.randn(4), torch.zeros(4), {})
+            algorithm.compute_returns(obs)
+        losses, _ = algorithm.update()
+        parameters = [*actor.parameters(), *critic.parameters()]
+        return losses, [parameter.grad for parameter in parameters if parameter.grad is not None]
+
+    losses, whole = gradients(None)
+    # Eight samples in parts of three, three and two.
+    micro_losses, parts = gradients(3)
+    assert losses["oracle_valid"] == 0.75 and losses.keys() == micro_losses.keys()
+    for name in losses:
+        assert micro_losses[name] == pytest.approx(losses[name], rel=1e-4, abs=1e-6)
+    assert len(whole) == len(parts) > 0
+    for expected, accumulated in zip(whole, parts, strict=True):
+        torch.testing.assert_close(accumulated, expected, rtol=1e-4, atol=1e-6)
+
+
 def test_finetune_permits_only_new_head_and_preserves_normalization(tmp_path):
     from isaaclab_tutorial.active_gaze.runner import ResetSamplingRunner
 

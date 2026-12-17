@@ -382,14 +382,18 @@ def record(env, runner, args):
                     if step % 90 == 0:
                         actions.zero_()
                 else:
-                    # Match the deployed single-robot batch: BF16 DINO and GEMM kernels can change numerics with
-                    # the batch size.
-                    actions = (
-                        torch.cat([policy(obs[i : i + 1]) for i in range(env.num_envs)])
-                        if deployment is not None
-                        else policy(obs)
-                    )
-                    if deployment is not None:
+                    if deployment is None:
+                        # The policy runs in mixed precision, as it does in training.
+                        with torch.autocast(
+                            torch.device(env.device).type,
+                            dtype=torch.bfloat16,
+                            enabled=runner.alg.use_mixed_precision,
+                        ):
+                            actions = policy(obs).float()
+                    else:
+                        # Match the deployed single-robot batch: BF16 DINO and GEMM kernels can change numerics with
+                        # the batch size. The bundle's readout and MLP run in full precision.
+                        actions = torch.cat([policy(obs[i : i + 1]) for i in range(env.num_envs)])
                         frame = image("diagnostic_camera" if args.deployment_camera else "eye")
                         exported = torch.stack(
                             [

@@ -28,7 +28,11 @@ class GazeSupervisedPPOCfg(RslRlPpoAlgorithmCfg):
     clip_param = 0.2
     entropy_coef = 0.005
     num_learning_epochs = 5
-    num_mini_batches = 8
+    num_mini_batches = 4
+    micro_batch_size: int | None = 8192
+    """Samples whose gradient is computed at once. A minibatch, one optimizer step, accumulates the gradient of its
+    microbatches, so this bounds the update's memory without changing the step; None computes a minibatch at once."""
+    use_mixed_precision = True
     learning_rate = preset(default=3e-4, finetune=3e-5)
     schedule = "fixed"
     gamma = 0.995
@@ -68,9 +72,7 @@ class ActiveGazePPORunnerCfg(RslRlOnPolicyRunnerCfg):
     max_iterations = 5000
     save_interval = 100
     obs_groups = {"actor": ["proprio", "vision"], "critic": ["critic"]}
-    algorithm = preset(
-        default=GazeSupervisedPPOCfg(use_mixed_precision=True), sim2real=ExtrinsicsPPOCfg(use_mixed_precision=True)
-    )
+    algorithm = preset(default=GazeSupervisedPPOCfg(), sim2real=ExtrinsicsPPOCfg())
     critic = RslRlMLPModelCfg(hidden_dims=[256, 256, 128], activation="elu", obs_normalization=True)
     actor = VisionActorCfg(distribution_cfg=ACTION_DISTRIBUTION, extrinsics_head=preset(default=False, sim2real=True))
 

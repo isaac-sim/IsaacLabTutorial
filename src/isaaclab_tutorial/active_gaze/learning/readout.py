@@ -60,7 +60,10 @@ class VisionReadout(nn.Module):
         self.readout = nn.Sequential(nn.Linear(width + vision_tokens * spatial_channels, output_dim), nn.GELU())
 
     def forward(self, vision: torch.Tensor) -> torch.Tensor:
-        visual = self.vision_projection(vision.float()) + self.position_embedding
+        # Mixed precision reads the BF16 tokens as they are; full precision needs them in the weights' type.
+        if not torch.is_autocast_enabled(vision.device.type):
+            vision = vision.to(self.vision_projection.weight.dtype)
+        visual = self.vision_projection(vision) + self.position_embedding
         tokens = torch.cat((self.cls.expand(len(vision), -1, -1), visual), dim=1)
         for block in self.blocks:
             tokens = block(tokens, self.allowed)

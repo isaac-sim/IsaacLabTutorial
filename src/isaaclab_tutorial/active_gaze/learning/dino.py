@@ -86,9 +86,11 @@ def keep_layers(backbone: nn.Module, num_layers: int | None) -> nn.Module:
 
 
 class FrozenDino(nn.Module):
-    """Encode upright uint8 BHWC retinal images into unpooled patch tokens.
+    """Encode upright uint8 BHWC retinal images into unpooled BF16 patch tokens.
 
-    ``num_layers`` exits early, after that many transformer layers, to cut the cost of perception.
+    The encoder runs in BF16 on a GPU, and the tokens stay in it: a rollout of them takes half the memory, and the
+    mixed-precision actor reads them as they are. ``num_layers`` exits early, after that many transformer layers, to
+    cut the cost of perception.
     """
 
     def __init__(
@@ -118,5 +120,5 @@ class FrozenDino(nn.Module):
             pixels = (chunk.permute(0, 3, 1, 2).float() / 255 - self.mean) / self.std
             with torch.autocast(images.device.type, dtype=torch.bfloat16, enabled=images.device.type == "cuda"):
                 tokens = self.backbone(pixel_values=pixels)
-            outputs.append(tokens.float())
+            outputs.append(tokens.to(torch.bfloat16))
         return torch.cat(outputs)

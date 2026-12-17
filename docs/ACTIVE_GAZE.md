@@ -31,7 +31,8 @@ either goal and either actor.
 
 The default actor's cost is set by how many DINO layers it runs.
 `env.observations.vision.tokens.params.num_layers=N` exits after the first `N` layers, keeping pretrained
-features at a fraction of the cost; without it, all layers run.
+features at a fraction of the cost; without it, all layers run. Both actors run in BF16 mixed precision, and
+the DINO tokens are kept in BF16.
 
 The default actor downloads its encoder from Hugging Face on first use:
 [`fovi-pytorch/fovi-dinov3-splus_omni-warped-cartesian_res-128_in1k`](https://huggingface.co/fovi-pytorch/fovi-dinov3-splus_omni-warped-cartesian_res-128_in1k),
@@ -72,6 +73,9 @@ Useful presets and overrides:
   default actor also learns to predict the mount's move.
 - `chunking` makes each policy decision a plan of three control steps.
 - `cnn` and `num_layers`, described above, choose the actor and its cost.
+- `agent.algorithm.micro_batch_size=N` bounds the update's memory. A minibatch (`--minibatches`, 4 by default) is
+  one optimizer step; its gradient is accumulated over microbatches of at most `N` samples, so a smaller `N`
+  saves memory without changing the step. `--measure_memory` records a run's peak GPU memory in `memory.json`.
 - `env.scene.eye.cmf_a_deg=…` changes how strongly the retina is foveated; a large value makes it nearly uniform.
 
 Each run writes `run.json` next to its checkpoints. It records the overrides, the retina, the gaze and the control

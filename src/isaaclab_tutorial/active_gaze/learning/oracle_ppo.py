@@ -22,16 +22,20 @@ from .distributions import ClippedGaussianDistribution
 from .rnd import ClippedInputRND
 
 
-def gaze_loss(mean: torch.Tensor, std: torch.Tensor, labels: torch.Tensor, teacher_std=1e-4):
+def gaze_loss(mean: torch.Tensor, std: torch.Tensor, labels: torch.Tensor, teacher_std=1e-4, count=None):
     """Unweighted mean-distance plus smooth-L1 standard-deviation loss.
 
     Labels contain two normalized gaze actions and a validity bit. Select valid
     rows before subtraction so an invalid, nonfinite target cannot poison grads.
+
+    ``count`` is the number of valid labels to average over, when the rows are one part of a larger batch; left
+    out, it is the rows' own.
     """
     valid = labels[:, 2] > 0.5
     residual = torch.where(valid[:, None], mean - torch.nan_to_num(labels[:, :2]), 0.0)
     std_error = nn.functional.smooth_l1_loss(std, torch.full_like(std, teacher_std), reduction="none").mean(dim=-1)
-    return (residual.norm(dim=-1) + torch.where(valid, std_error, 0.0)).sum() / valid.sum().clamp_min(1)
+    count = valid.sum().clamp_min(1) if count is None else count
+    return (residual.norm(dim=-1) + torch.where(valid, std_error, 0.0)).sum() / count
 
 
 class OraclePPO(PPO):
@@ -46,9 +50,12 @@ class OraclePPO(PPO):
         oracle_weight=1.0,
         oracle_std=1e-4,
         action_chunk_size=1,
+        micro_batch_size=None,
         rnd_cfg=None,
         **kwargs,
     ):
+        if micro_batch_size is not None and (type(micro_batch_size) is not int or micro_batch_size < 1):
+            raise ValueError("micro_batch_size must be a positive integer or None.")
         if not math.isfinite(oracle_weight) or oracle_weight < 0:
             raise ValueError("oracle_weight must be finite and nonnegative.")
         if not math.isfinite(oracle_std) or oracle_std <= 0:
@@ -64,6 +71,7 @@ class OraclePPO(PPO):
         if type(action_chunk_size) is not int or action_chunk_size < 1:
             raise ValueError("Action chunk size must be positive.")
         self.action_chunk_size = action_chunk_size
+        self.micro_batch_size = micro_batch_size
         self.clipped_actions = isinstance(self._raw_actor.distribution, ClippedGaussianDistribution)
 
     def act(self, obs):
@@ -130,81 +138,91 @@ class OraclePPO(PPO):
                     step_dict[key] = step_dict[key] - bootstrap
         return step_dict
 
+    def gaze_labels(self, observations, size: int):
+        """The teacher's gaze actions and their validity, one row per control step."""
+        if "chunk_valid" in observations:
+            return observations["chunk_oracle"].flatten(0, 1)
+        labels = observations.get("oracle")
+        if labels is None:
+            if self.oracle_weight:
+                raise ValueError("Gaze supervision requires oracle labels")
+            labels = torch.zeros(size, 3, device=self.device)
+        return labels
+
     def update(self):
-        """Return mean losses and logger statistics, as the native PPO update does."""
+        """Return mean losses and logger statistics, as the native PPO update does.
+
+        A minibatch is one optimizer step. With ``micro_batch_size``, its gradient is accumulated over parts of at
+        most that many samples, which bounds the update's memory without changing the step.
+        """
         totals = torch.zeros(6, device=self.device)
         auxiliary_totals = {}
         updates = 0
+        chunk = self.action_chunk_size
         for batch in self.storage.mini_batch_generator(self.num_mini_batches, self.num_learning_epochs):
             if self.normalize_advantage_per_mini_batch and batch.advantages.numel() > 1:
                 with torch.no_grad():
                     batch.advantages = (batch.advantages - batch.advantages.mean()) / (batch.advantages.std() + 1e-8)
-            with torch.autocast(
-                torch.device(self.device).type,
-                enabled=self.use_mixed_precision,
-                dtype=torch.bfloat16,
-            ):
-                self.actor(batch.observations, stochastic_output=True)
-                if "chunk_valid" in batch.observations:
-                    log_prob, entropy = chunk_gaussian_statistics(
-                        self.actor.output_mean,
-                        self.actor.output_std,
-                        batch.actions,
-                        batch.observations["chunk_valid"],
-                        clipped=self.clipped_actions,
-                    )
-                    entropy = entropy.mean()
-                    labels = batch.observations["chunk_oracle"].flatten(0, 1)
-                else:
-                    log_prob = self.actor.get_output_log_prob(batch.actions)
-                    entropy = self.actor.output_entropy.mean()
-                    labels = batch.observations.get("oracle")
-                    if labels is None:
-                        if self.oracle_weight:
-                            raise ValueError("Gaze supervision requires oracle labels")
-                        labels = torch.zeros(len(batch.actions), 3, device=self.device)
-                values = self.critic(batch.observations).float()
-                ratio = torch.exp(log_prob - batch.old_actions_log_prob.squeeze(-1))
-                advantages = batch.advantages.squeeze(-1)
-                surrogate = torch.maximum(
-                    -advantages * ratio,
-                    -advantages * ratio.clamp(1 - self.clip_param, 1 + self.clip_param),
-                ).mean()
-                value_error = (values - batch.returns).square()
-                if self.use_clipped_value_loss:
-                    clipped = batch.values + (values - batch.values).clamp(-self.clip_param, self.clip_param)
-                    value_error = torch.maximum(value_error, (clipped - batch.returns).square())
-                value_loss = value_error.mean()
-                oracle = gaze_loss(
-                    self.actor.output_mean.reshape(
-                        -1,
-                        self.action_chunk_size,
-                        self.actor.output_mean.shape[-1] // self.action_chunk_size,
-                    )[..., -2:]
-                    .flatten(0, 1)
-                    .float(),
-                    self.actor.output_std.reshape(
-                        -1,
-                        self.action_chunk_size,
-                        self.actor.output_mean.shape[-1] // self.action_chunk_size,
-                    )[..., -2:]
-                    .flatten(0, 1)
-                    .float(),
-                    labels,
-                    self.oracle_std,
-                )
-                loss = (
-                    surrogate
-                    + self.value_loss_coef * value_loss
-                    - self.entropy_coef * entropy
-                    + self.oracle_weight * oracle
-                )
-                auxiliary, metrics = self.auxiliary_loss(batch.observations)
-                loss = loss + auxiliary
-                for name, value in metrics.items():
-                    auxiliary_totals[name] = auxiliary_totals.get(name, 0) + value.detach()
+            size = len(batch.actions)
+            labels = self.gaze_labels(batch.observations, size)
+            valid = labels[:, 2] > 0.5
+            terms = torch.zeros(4, device=self.device)
             self.optimizer.zero_grad()
-            loss.backward()
+            for start in range(0, size, self.micro_batch_size or size):
+                rows = slice(start, min(start + (self.micro_batch_size or size), size))
+                # Every loss but the gaze's is a mean over samples; the gaze's is a mean over valid labels.
+                share = (rows.stop - rows.start) / size
+                observations = batch.observations[rows]
+                with torch.autocast(
+                    torch.device(self.device).type,
+                    enabled=self.use_mixed_precision,
+                    dtype=torch.bfloat16,
+                ):
+                    self.actor(observations, stochastic_output=True)
+                    if "chunk_valid" in observations:
+                        log_prob, entropy = chunk_gaussian_statistics(
+                            self.actor.output_mean,
+                            self.actor.output_std,
+                            batch.actions[rows],
+                            observations["chunk_valid"],
+                            clipped=self.clipped_actions,
+                        )
+                        entropy = entropy.mean()
+                    else:
+                        log_prob = self.actor.get_output_log_prob(batch.actions[rows])
+                        entropy = self.actor.output_entropy.mean()
+                    values = self.critic(observations).float()
+                    ratio = torch.exp(log_prob - batch.old_actions_log_prob[rows].squeeze(-1))
+                    advantages = batch.advantages[rows].squeeze(-1)
+                    surrogate = torch.maximum(
+                        -advantages * ratio,
+                        -advantages * ratio.clamp(1 - self.clip_param, 1 + self.clip_param),
+                    ).mean()
+                    value_error = (values - batch.returns[rows]).square()
+                    if self.use_clipped_value_loss:
+                        old_values = batch.values[rows]
+                        clipped = old_values + (values - old_values).clamp(-self.clip_param, self.clip_param)
+                        value_error = torch.maximum(value_error, (clipped - batch.returns[rows]).square())
+                    value_loss = value_error.mean()
+                    gaze_actions = self.actor.output_mean.shape[-1] // chunk
+                    oracle = gaze_loss(
+                        self.actor.output_mean.reshape(-1, chunk, gaze_actions)[..., -2:].flatten(0, 1).float(),
+                        self.actor.output_std.reshape(-1, chunk, gaze_actions)[..., -2:].flatten(0, 1).float(),
+                        labels[rows.start * chunk : rows.stop * chunk],
+                        self.oracle_std,
+                        count=valid.sum().clamp_min(1),
+                    )
+                    auxiliary, metrics = self.auxiliary_loss(observations)
+                    loss = (
+                        share
+                        * (surrogate + self.value_loss_coef * value_loss - self.entropy_coef * entropy + auxiliary)
+                        + self.oracle_weight * oracle
+                    )
+                loss.backward()
+                # Native PPO reports the entropy loss, the negated entropy.
+                terms += torch.stack((share * value_loss, share * surrogate, -share * entropy, oracle)).detach()
+                for name, value in metrics.items():
+                    auxiliary_totals[name] = auxiliary_totals.get(name, 0) + share * value.detach()
             # Keep the small novelty networks in FP32, independently of actor AMP.
             rnd_loss = torch.zeros((), device=self.device)
             if self.rnd is not None:
@@ -218,17 +236,7 @@ class OraclePPO(PPO):
             self.optimizer.step()
             if self.rnd is not None:
                 self.rnd.optimizer.step()
-            totals += torch.stack(
-                (
-                    value_loss,
-                    surrogate,
-                    # Native PPO reports the entropy loss, the negated entropy.
-                    -entropy,
-                    oracle,
-                    (labels[:, 2] > 0.5).float().mean(),
-                    rnd_loss,
-                )
-            ).detach()
+            totals += torch.cat((terms, torch.stack((valid.float().mean(), rnd_loss.detach()))))
             updates += 1
         obs = self.storage.observations.flatten(0, 1)
         self.actor.update_normalization(obs)

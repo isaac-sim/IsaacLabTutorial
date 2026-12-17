@@ -53,6 +53,22 @@ def test_the_actor_composes_with_either_goal_and_changes_only_what_the_actor_rea
     assert dino_agent.obs_groups == cnn_agent.obs_groups == {"actor": ["proprio", "vision"], "critic": ["critic"]}
     assert dino_agent.critic.to_dict() == cnn_agent.critic.to_dict()
     assert dino_agent.actor.distribution_cfg.to_dict() == cnn_agent.actor.distribution_cfg.to_dict()
+    assert dino_agent.algorithm.to_dict() == cnn_agent.algorithm.to_dict()
+
+
+def test_readout_reads_bf16_tokens_in_full_and_mixed_precision():
+    from isaaclab_tutorial.active_gaze.learning.readout import VisionReadout
+
+    torch.manual_seed(0)
+    readout = VisionReadout(16, 8, width=16, heads=2, blocks=1, spatial_channels=2, output_dim=8)
+    tokens = torch.randn(3, 8, 16).to(torch.bfloat16)
+    full = readout(tokens)
+    assert full.dtype == torch.float32
+    torch.testing.assert_close(full, readout(tokens.float()))
+    with torch.autocast("cpu", dtype=torch.bfloat16):
+        mixed = readout(tokens)
+    assert mixed.dtype == torch.bfloat16
+    torch.testing.assert_close(mixed.float(), full, atol=0.05, rtol=0.05)
 
 
 @pytest.mark.parametrize("gaze_supervision", ["no_gaze_supervision", "grasp_gated"])
