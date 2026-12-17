@@ -4,15 +4,12 @@
 `isaaclab_fovi` package. Its retina samples densely where it looks and sparsely in the periphery, and the policy
 moves the gaze while it moves the arm.
 
-The task needs the `fovi` extra. Until the `isaaclab_fovi` pull request merges, the tutorial is pinned to that pull
-request's branch of Isaac Lab, and one of that branch's Git LFS files is missing, so skip LFS downloads when
-syncing:
+The task needs the `fovi` extra, which installs `isaaclab_fovi` from the tutorial's Isaac Lab release and the
+policy libraries:
 
 ```bash
-GIT_LFS_SKIP_SMUDGE=1 uv sync --locked --extra fovi
+uv sync --locked --extra fovi
 ```
-
-In PowerShell, run `$env:GIT_LFS_SKIP_SMUDGE=1` first, then `uv sync --locked --extra fovi`.
 
 ## Variants
 
