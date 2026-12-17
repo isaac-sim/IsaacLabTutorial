@@ -73,8 +73,9 @@ Useful presets and overrides:
 - `env.scene.eye.cmf_a_deg=…` changes how strongly the retina is foveated; a large value makes it nearly uniform.
 
 Each run writes `run.json` next to its checkpoints. It records the overrides, the retina, the gaze and the control
-rates. `--checkpoint path/model_N.pt` resumes a run with its saved overrides. A new override replaces the saved
-value, and `presets=…,finetune` warm-starts at a lower learning rate. Add `--logger wandb` for W&B.
+rates. `--checkpoint path/model_N.pt` resumes a run with its saved overrides, which include its `--num_envs`,
+`--minibatches`, `--save_interval` and `--seed`. A new override or flag replaces the saved value, and
+`presets=…,finetune` warm-starts at a lower learning rate. Add `--logger wandb` for W&B.
 
 ## Play and inspect
 
@@ -83,8 +84,10 @@ uv run --extra fovi python -m isaaclab_tutorial.active_gaze.train play --checkpo
 uv run --extra fovi python -m isaaclab_tutorial.active_gaze.train inspect --num_envs 4 --output runs/inspect presets=numbered,newton_warp
 ```
 
-`play` builds the run's saved configuration; a `presets=` argument would replace the saved preset list. Both write
-videos and frames that show a dense camera at the scene camera's pose next to the retina. `inspect`
+`play` builds the run's saved configuration, without the training run's environment count, minibatches, save
+interval and seed; a `presets=` argument would replace the saved preset list. Both write videos and frames that show
+a dense camera next to the retina. The dense camera sits on the scene camera's mount and moves with it under
+`sim2real`. `inspect`
 sweeps the gaze through every reset category without a policy, and checks that resetting one environment leaves the
 others alone.
 

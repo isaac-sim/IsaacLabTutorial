@@ -18,7 +18,29 @@ from . import RUN_FILE, TASK_ID
 from .goals import NumberedResetFromDataset
 from .language import INSTRUCTIONS
 
-__all__ = ["RUN_FILE", "camera_model", "compose", "describe", "field_of_view_deg", "resume_overrides"]
+__all__ = [
+    "RUN_FILE",
+    "TRAINING_FLAGS",
+    "camera_model",
+    "compose",
+    "describe",
+    "field_of_view_deg",
+    "flag_overrides",
+    "resume_overrides",
+]
+
+TRAINING_FLAGS = dict(
+    num_envs="env.scene.num_envs",
+    minibatches="agent.algorithm.num_mini_batches",
+    save_interval="agent.save_interval",
+    seed="agent.seed",
+)
+"""The training settings ``train`` takes as flags, and the configuration paths they set."""
+
+
+def flag_overrides(args) -> list[str]:
+    """The given training flags as Isaac Lab overrides, so a run saves and resumes them like any other override."""
+    return [f"{path}={getattr(args, name)}" for name, path in TRAINING_FLAGS.items() if getattr(args, name) is not None]
 
 
 def camera_model(eye: FoveatedCameraCfg) -> CameraModel:
@@ -32,15 +54,21 @@ def field_of_view_deg(eye: FoveatedCameraCfg) -> float:
     return camera_model(eye).field_of_view(eye.retinal_window_reference_side, eye.retinal_window_fraction)
 
 
-def compose(overrides: Sequence[str] = (), saved: dict | None = None):
+def compose(overrides: Sequence[str] = (), saved: dict | None = None, resume_training: bool = True):
     """Resolve the environment and agent the standard Isaac Lab CLI would build.
 
     A resumed run starts from its saved overrides; a new value replaces the saved value at the same path, and an
-    explicit ``presets=`` replaces the saved preset list.
+    explicit ``presets=`` replaces the saved preset list. Without ``resume_training``, as when a checkpoint is
+    played, the saved :data:`TRAINING_FLAGS` settings are left out: the environment count, minibatches, save interval
+    and seed of the training run.
     """
     saved = saved or {}
     merged = {}
-    for override in [*saved.get("overrides", []), *overrides]:
+    for override in saved.get("overrides", []):
+        key, _, value = override.partition("=")
+        if resume_training or key not in TRAINING_FLAGS.values():
+            merged[key] = value
+    for override in overrides:
         key, separator, value = override.partition("=")
         if not separator:
             raise ValueError(f"Expected an Isaac Lab configuration override, got {override!r}")

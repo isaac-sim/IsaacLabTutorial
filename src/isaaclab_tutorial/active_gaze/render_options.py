@@ -60,7 +60,9 @@ class CameraRenderSettingsCfg(PresetCfg):
 
 @configclass
 class FoviRendererCfg(PresetCfg):
-    # Newton renders the scene's dome and distant lights; shadow rays are opt-in.
+    # Both renderers use the tutorial's dome and distant lights: Newton scales scene lights by the camera's exposure
+    # (isaac-sim/IsaacLab#9770, in the locked Isaac Lab), so their RTX-scale intensities do not saturate its image.
+    # Newton's shadow rays are opt-in.
     newton_warp = NewtonWarpRendererCfg(render_order="pixel_priority", enable_shadows=True)
     ovrtx = OVRTXRendererCfg(enable_shadows=ShadowsCfg())
     default = ovrtx

@@ -52,27 +52,52 @@ def test_resumed_fine_tune_keeps_the_saved_overrides_without_mutating_them():
     assert saved == before
 
 
-def make_mount_randomization(num_envs=3):
-    from isaaclab_tutorial.active_gaze.sim2real import randomize_camera_mount
-
-    eye = compose(["presets=numbered,sim2real"])[0].scene.eye
-    camera = SimpleNamespace(cfg=eye)
+def make_camera(cfg):
+    camera = SimpleNamespace(cfg=cfg)
 
     def set_world_poses(position, rotation, env_ids, convention):
         assert convention == "opengl"
-        camera.world = position.clone()
+        camera.world, camera.rotation = position.clone(), rotation.clone()
 
     camera.set_world_poses = set_world_poses
+    return camera
+
+
+def make_mount_randomization(num_envs=3, **cameras):
+    """The mount's randomization of a fake scene with an eye and any further ``cameras``."""
+    from isaaclab_tutorial.active_gaze.sim2real import randomize_camera_mount
+
+    camera = make_camera(compose(["presets=numbered,sim2real"])[0].scene.eye)
 
     class Scene(dict):
         env_origins = torch.tensor([[3.0, 4.0, 0.0], [-5.0, 7.0, 0.0], [9.0, 2.0, 0.0]])[:num_envs]
 
     identity = torch.tensor([[0.0, 0.0, 0.0, 1.0]]).expand(num_envs, -1)
     robot = SimpleNamespace(data=SimpleNamespace(root_quat_w=SimpleNamespace(torch=identity)))
-    scene = Scene(eye=camera, robot=robot)
+    scene = Scene(eye=camera, robot=robot, **cameras)
     env = SimpleNamespace(scene=scene, device="cpu", num_envs=num_envs, common_step_counter=0, extras={})
-    term = randomize_camera_mount(SimpleNamespace(params=dict(camera_name="eye")), env)
+    params = dict(camera_name="eye", **(dict(follower_names=tuple(cameras)) if cameras else {}))
+    term = randomize_camera_mount(SimpleNamespace(params=params), env)
     return term, env, camera
+
+
+def test_diagnostic_camera_moves_with_the_randomized_mount():
+    from isaaclab_tutorial.active_gaze.train import add_diagnostic_camera
+
+    cfg = compose(["presets=numbered,sim2real"])[0]
+    add_diagnostic_camera(cfg)
+    params = cfg.events.camera_mount.params
+    assert params["follower_names"] == ("diagnostic_camera",)
+    dense = make_camera(cfg.scene.diagnostic_camera)
+    term, env, eye = make_mount_randomization(diagnostic_camera=dense)
+    torch.manual_seed(7)
+    term(env, None, follower_names=params["follower_names"], nominal_fraction=0.0, ramp_steps=0)
+    assert not torch.equal(term.position, term.nominal_position)
+    assert torch.equal(dense.world, eye.world) and torch.equal(dense.rotation, eye.rotation)
+    # Without the mount's randomization there is nothing to follow.
+    fixed = compose(["presets=numbered"])[0]
+    add_diagnostic_camera(fixed)
+    assert "camera_mount" not in vars(fixed.events)
 
 
 def test_partial_mount_reset_preserves_other_scenes_and_ignores_the_grid_origin():

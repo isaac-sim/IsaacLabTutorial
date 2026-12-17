@@ -22,7 +22,7 @@ def main():
 
     from isaaclab_tasks.utils import setup_preset_cli
 
-    from .configuration import RUN_FILE, compose, describe, resume_overrides
+    from .configuration import RUN_FILE, compose, describe, flag_overrides, resume_overrides
     from .sampling import iteration_metrics
 
     parser = argparse.ArgumentParser(description=__doc__)
@@ -53,14 +53,17 @@ def main():
             parser.error(f"A checkpoint needs the {RUN_FILE} written next to it")
         saved = json.loads(saved_path.read_text())
     try:
-        cfg, agent_cfg, overrides = compose(overrides, saved)
+        # The training flags are overrides, so run.json saves them and a resumed training run keeps them.
+        cfg, agent_cfg, overrides = compose(
+            [*overrides, *flag_overrides(args)], saved, resume_training=args.mode == "train"
+        )
     except ValueError as exc:
         parser.error(str(exc))
-    args.num_envs = args.num_envs if args.num_envs is not None else cfg.scene.num_envs
+    args.num_envs = cfg.scene.num_envs
     args.iterations = args.iterations if args.iterations is not None else agent_cfg.max_iterations
-    args.seed = args.seed if args.seed is not None else agent_cfg.seed
-    args.save_interval = args.save_interval if args.save_interval is not None else agent_cfg.save_interval
-    args.minibatches = args.minibatches if args.minibatches is not None else agent_cfg.algorithm.num_mini_batches
+    args.seed = agent_cfg.seed
+    args.save_interval = agent_cfg.save_interval
+    args.minibatches = agent_cfg.algorithm.num_mini_batches
     chunk_size = agent_cfg.algorithm.action_chunk_size
     control_gamma = agent_cfg.algorithm.gamma
     description = describe(cfg, agent_cfg)
@@ -239,10 +242,15 @@ def main():
 
 
 def add_diagnostic_camera(cfg):
-    """Add a dense 640 x 640 camera at the scene camera's mount, for videos and deployment checks."""
+    """Add a dense 640 x 640 camera on the scene camera's mount, for videos and deployment checks.
+
+    It moves with the mount when the ``sim2real`` preset randomizes it.
+    """
     from isaaclab.sensors import CameraCfg
 
     eye = cfg.scene.eye
+    if "camera_mount" in vars(cfg.events):
+        cfg.events.camera_mount.params["follower_names"] = ("diagnostic_camera",)
     cfg.scene.diagnostic_camera = CameraCfg(
         prim_path="{ENV_REGEX_NS}/DiagnosticCamera",
         data_types=list(eye.data_types),

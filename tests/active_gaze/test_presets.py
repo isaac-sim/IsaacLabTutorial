@@ -47,6 +47,30 @@ def test_resume_replays_saved_overrides_and_lets_new_values_replace_them():
     assert saved == before
 
 
+def test_resumed_training_keeps_its_flags_until_new_ones_replace_them_and_play_leaves_them_out():
+    from types import SimpleNamespace
+
+    from isaaclab_tutorial.active_gaze.configuration import flag_overrides
+
+    def flags(**given):
+        return flag_overrides(
+            SimpleNamespace(**dict(num_envs=None, minibatches=None, save_interval=None, seed=None) | given)
+        )
+
+    default, default_agent, _ = compose()
+    assert flags() == []
+    _, _, saved = saved_run(["presets=numbered", *flags(num_envs=2048, minibatches=16, save_interval=50, seed=7)])
+    resumed, resumed_agent, _ = compose(saved=saved)
+    assert resumed.scene.num_envs == 2048
+    assert resumed_agent.algorithm.num_mini_batches == 16
+    assert (resumed_agent.save_interval, resumed_agent.seed) == (50, 7)
+    changed, changed_agent, _ = compose(flags(num_envs=512), saved)
+    assert changed.scene.num_envs == 512 and changed_agent.algorithm.num_mini_batches == 16
+    played, played_agent, _ = compose(saved=saved, resume_training=False)
+    assert played.scene.num_envs == default.scene.num_envs
+    assert played_agent.to_dict() == default_agent.to_dict()
+
+
 def test_resume_preserves_explicit_opt_outs():
     explicit, agent, saved = saved_run(["presets=nearest,no_gaze_supervision,uniform,newton_warp"])
     restored, restored_agent, _ = compose(saved=saved)

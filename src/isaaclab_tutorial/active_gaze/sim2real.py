@@ -67,12 +67,14 @@ class randomize_camera_mount(ManagerTermBase):
 
     A fraction ``nominal_fraction`` of episodes keep the nominal mount. The ranges ramp up from 10 % over
     ``ramp_steps`` control steps. This term owns the camera's mount pose and the move's extrinsics labels. The gaze
-    stays relative to the moved mount, and a gaze action with ``mount="tracked"`` aims its teacher from it.
+    stays relative to the moved mount, and a gaze action with ``mount="tracked"`` aims its teacher from it. The
+    cameras in ``follower_names`` sit on the same mount and move with it.
     """
 
     def __init__(self, cfg, env):
         super().__init__(cfg, env)
         self.camera = env.scene[cfg.params["camera_name"]]
+        self.followers = [env.scene[name] for name in cfg.params.get("follower_names", ())]
         offset = self.camera.cfg.offset
         self.nominal_position = torch.tensor(offset.pos, device=self.device).expand(self.num_envs, -1).clone()
         """Nominal mount position in the environment frame [m]."""
@@ -91,6 +93,7 @@ class randomize_camera_mount(ManagerTermBase):
         env,
         env_ids,
         camera_name: str = "eye",
+        follower_names: tuple[str, ...] = (),
         position_range: float = 0.03,
         rotation_range_deg: float = 7.0,
         nominal_fraction: float = 0.2,
@@ -114,7 +117,8 @@ class randomize_camera_mount(ManagerTermBase):
         # Translation in the robot base frame, rotation relative to the nominal mount; no environment-grid offset.
         self.labels[ids] = pose_targets(quat_apply_inverse(robot_rotation, delta), matrix_from_quat(perturb))
         world = self.position[ids] + env.scene.env_origins[ids]
-        self.camera.set_world_poses(world, self.rotation[ids], env_ids=ids, convention="opengl")
+        for camera in (self.camera, *self.followers):
+            camera.set_world_poses(world, self.rotation[ids], env_ids=ids, convention="opengl")
 
 
 def mount_randomization(env) -> randomize_camera_mount | None:
