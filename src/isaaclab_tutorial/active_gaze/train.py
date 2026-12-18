@@ -1,9 +1,9 @@
 """Train, play and inspect the active-gaze task.
 
 ``train`` runs gaze-supervised PPO, with action chunking when the ``chunking`` preset is selected. ``play`` records
-videos of a checkpoint. ``inspect`` sweeps the gaze through every reset category. Every run writes ``run.json`` (see
-:func:`.configuration.describe`) next to its checkpoints. Remaining arguments are Isaac Lab configuration overrides,
-for example ``presets=nearest,cnn``.
+videos of a checkpoint, optionally through an exported LEAPP bundle to check that it matches. ``inspect`` sweeps the
+gaze through every reset category. Every run writes ``run.json`` (see :func:`.configuration.describe`) next to its
+checkpoints. Remaining arguments are Isaac Lab configuration overrides, for example ``presets=nearest,cnn``.
 """
 
 import argparse
@@ -32,6 +32,8 @@ def main():
     parser.add_argument("--steps", type=int, default=600, help="Control steps to record in play and inspect.")
     parser.add_argument("--seed", type=int, default=None)
     parser.add_argument("--checkpoint", type=Path)
+    parser.add_argument("--deployment_bundle", type=Path, help="Play through an exported LEAPP bundle.")
+    parser.add_argument("--deployment_camera", action="store_true", help="Feed the dense camera to the bundle.")
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--save_interval", type=int, default=None)
     parser.add_argument("--minibatches", type=int, default=None)
@@ -80,6 +82,18 @@ def main():
         parser.error("Memory recording needs positive warmup and subsequent updates")
     if args.mode == "play" and args.checkpoint is None:
         parser.error("play requires --checkpoint")
+    if args.deployment_bundle and (args.mode != "play" or chunk_size != 1):
+        parser.error("deployment_bundle plays single-step policies only")
+    dino = description.get("dino", {})
+    if args.deployment_bundle and (dino.get("batch_size") != 1 or dino.get("compiled")):
+        parser.error(
+            "Deployment parity requires env.observations.vision.tokens.params.batch_size=1 and"
+            " env.observations.vision.tokens.params.compiled=false"
+        )
+    if args.deployment_bundle and description["sim2real"]:
+        parser.error("Deployment playback compares against the unvaried retina; play it without sim2real")
+    if args.deployment_camera and not args.deployment_bundle:
+        parser.error("deployment_camera requires deployment_bundle")
     if agent_cfg.finetune and (args.mode != "train" or args.checkpoint is None):
         parser.error("finetune requires train with a checkpoint")
     shared_output = args.output.resolve()
@@ -122,7 +136,7 @@ def main():
     elif args.mode == "inspect":
         cfg.curriculum.reset_sampling.params["mode"] = "uniform"
         cfg.spread_environments()
-    if args.diagnostics or args.mode == "inspect":
+    if args.diagnostics or args.mode == "inspect" or args.deployment_camera:
         add_diagnostic_camera(cfg)
     # A decision spans the chunk's control steps.
     agent["algorithm"]["gamma"] = control_gamma**chunk_size
@@ -218,7 +232,7 @@ def main():
 
 
 def add_diagnostic_camera(cfg):
-    """Add a dense 640 x 640 camera on the scene camera's mount, for videos.
+    """Add a dense 640 x 640 camera on the scene camera's mount, for videos and deployment checks.
 
     It moves with the mount when the ``sim2real`` preset randomizes it.
     """
@@ -275,6 +289,21 @@ def record(env, runner, args):
         if not all(reset_checks.values()):
             raise AssertionError(f"Single-environment reset changed other environments: {reset_checks}")
     policy = runner.get_inference_policy(device=env.device)
+    deployment = deployment_retina = None
+    deployment_error = 0.0
+    if args.deployment_bundle:
+        from .deployment.runtime import PolicyRuntime
+
+        deployment = PolicyRuntime(args.deployment_bundle, str(env.device), retinal=not args.deployment_camera)
+        if deployment.contract["source_sha256"] != hashlib.sha256(args.checkpoint.read_bytes()).hexdigest():
+            raise ValueError("Deployment bundle and playback checkpoint differ")
+        if args.deployment_camera:
+            from .deployment.retina import SoftwareRetina
+
+            retina = deployment.contract["retina"]
+            deployment_retina = SoftwareRetina(
+                deployment.contract["camera_model"], retina["fov_deg"], retina["cmf_a_deg"], retina["resolution"]
+            ).to(env.device)
     obs = env.get_observations()
     frames = []
     episodes = successes = 0
@@ -296,6 +325,8 @@ def record(env, runner, args):
         successes += int(raw.termination_manager.get_term("success").sum())
         retinal = image("eye")
         dense = image("diagnostic_camera") if "diagnostic_camera" in raw.scene.sensors else None
+        if deployment_retina is not None:
+            retinal = deployment_retina(dense[..., :3], gaze.angles_deg)
         markers = diagnostic_markers(gaze) if dense is not None else None
         for i, writer in enumerate(writers):
             eye = Image.fromarray(retinal[i, ..., :3].cpu().numpy()).resize((384, 384), Image.Resampling.NEAREST)
@@ -358,13 +389,31 @@ def record(env, runner, args):
                     if step % 90 == 0:
                         actions.zero_()
                 else:
-                    # The policy runs in mixed precision, as it does in training.
-                    with torch.autocast(
-                        torch.device(env.device).type,
-                        dtype=torch.bfloat16,
-                        enabled=runner.alg.use_mixed_precision,
-                    ):
-                        actions = policy(obs).float()
+                    if deployment is None:
+                        # The policy runs in mixed precision, as it does in training.
+                        with torch.autocast(
+                            torch.device(env.device).type,
+                            dtype=torch.bfloat16,
+                            enabled=runner.alg.use_mixed_precision,
+                        ):
+                            actions = policy(obs).float()
+                    else:
+                        # Match the deployed single-robot batch: BF16 DINO and GEMM kernels can change numerics with
+                        # the batch size. The bundle's readout and MLP run in full precision.
+                        actions = torch.cat([policy(obs[i : i + 1]) for i in range(env.num_envs)])
+                        frame = image("diagnostic_camera" if args.deployment_camera else "eye")
+                        exported = torch.stack(
+                            [
+                                torch.as_tensor(
+                                    deployment.infer(obs["proprio"][i], frame[i, ..., :3]), device=env.device
+                                )
+                                for i in range(env.num_envs)
+                            ]
+                        )
+                        deployment_error = max(deployment_error, (exported - actions).abs().max().item())
+                        if not args.deployment_camera:
+                            torch.testing.assert_close(exported, actions, atol=2e-4, rtol=2e-4)
+                        actions = exported
                 if env.chunk_size > 1:
                     remaining = args.steps - step
                     if args.mode == "inspect":
@@ -388,6 +437,9 @@ def record(env, runner, args):
                 frames=frames,
                 checkpoint=str(args.checkpoint),
                 reset_checks=reset_checks,
+                deployment_bundle=str(args.deployment_bundle) if args.deployment_bundle else None,
+                deployment_input="dense_camera" if args.deployment_camera else "retinal",
+                deployment_max_action_difference=deployment_error if deployment is not None else None,
             ),
             indent=2,
         )
