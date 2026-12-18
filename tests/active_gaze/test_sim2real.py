@@ -8,7 +8,7 @@ import torch
 from tensordict import TensorDict
 
 from isaaclab_tutorial.active_gaze.camera_geometry import pose_loss, pose_targets
-from isaaclab_tutorial.active_gaze.configuration import compose
+from isaaclab_tutorial.active_gaze.configuration import compose, describe
 
 
 def test_pose_metrics_remain_accurate_under_mixed_precision():
@@ -48,7 +48,8 @@ def test_sim2real_adds_camera_randomization_and_extrinsics_labels_but_keeps_the_
 
 
 def test_resumed_fine_tune_keeps_the_saved_overrides_without_mutating_them():
-    saved = dict(overrides=["presets=numbered,sim2real"], policy="dino", action_chunk_size=1)
+    env, agent, recipe = compose(["presets=numbered,sim2real"])
+    saved = dict(describe(env, agent), overrides=recipe)
     before = deepcopy(saved)
     env, agent, recipe = compose(["presets=numbered,sim2real,finetune"], saved)
     assert "camera_mount" in vars(env.events)

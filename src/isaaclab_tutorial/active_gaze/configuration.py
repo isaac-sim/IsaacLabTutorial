@@ -81,8 +81,12 @@ def compose(overrides: Sequence[str] = (), saved: dict | None = None, resume_tra
         for name in ("policy", "action_chunk_size"):
             if saved[name] != current[name]:
                 raise ValueError(f"Changing {name} requires a fresh run")
-        if saved.get("dino", {}).get("num_layers") != current.get("dino", {}).get("num_layers"):
-            raise ValueError("Changing the DINO exit layer requires a fresh run")
+        layers, current_layers = (run.get("dino", {}).get("num_layers") for run in (saved, current))
+        if layers != current_layers:
+            raise ValueError(
+                f"The run trained with DINO num_layers={layers} and this configuration has {current_layers};"
+                " changing the DINO exit layer requires a fresh run"
+            )
     return env, agent, recipe
 
 
