@@ -64,6 +64,16 @@ needs its own runner:
 uv run --extra fovi python -m isaaclab_tutorial.active_gaze.train train --output runs/numbered presets=numbered,newton_warp
 ```
 
+Several GPUs train with one process on each, every process with its own `--num_envs` environments, and the
+gradients are averaged at each optimizer step:
+
+```bash
+uv run --extra fovi --extra optix python -m torch.distributed.run --standalone --nnodes=1 --nproc_per_node=4 --module isaaclab_tutorial.active_gaze.train train --num_envs 8192 --iterations 2500 --output runs/numbered presets=numbered,newton_optix,chunking agent.algorithm.micro_batch_size=4096
+```
+
+On four 48 GB GPUs that run reached 99.9% success in playback from the home pose; the same run on one GPU
+reached 90%.
+
 Every argument that is not a script option is an Isaac Lab configuration override, as with `isaaclab train`.
 Useful presets and overrides:
 
