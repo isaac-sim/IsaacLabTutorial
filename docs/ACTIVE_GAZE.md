@@ -29,10 +29,11 @@ The actor preset changes what the actor is and what it reads, not the task: the 
 rewards and the resets are the same. The critic sees the privileged state, including the target opening, with
 either goal and either actor.
 
-The default actor's cost is set by how many DINO layers it runs.
-`env.observations.vision.tokens.params.num_layers=N` exits after the first `N` layers, keeping pretrained
-features at a fraction of the cost; without it, all layers run. Both actors run in BF16 mixed precision, and
-the DINO tokens are kept in BF16. The encoder runs through `torch.compile`, which costs about a minute at start-up;
+The default actor's cost is set by how many DINO layers it runs. It exits after the first 6, which keeps
+pretrained features at a fraction of the cost and trained to a higher success rate than 2 layers or all of them.
+`env.observations.vision.tokens.params.num_layers=N` exits after the first `N` layers instead, and
+`num_layers=null` runs them all. Both actors run in BF16 mixed precision, and the DINO tokens are kept in BF16.
+The encoder runs through `torch.compile`, which costs about a minute at start-up;
 `env.observations.vision.tokens.params.compiled=false` turns that off.
 
 The default actor downloads its encoder from Hugging Face on first use:

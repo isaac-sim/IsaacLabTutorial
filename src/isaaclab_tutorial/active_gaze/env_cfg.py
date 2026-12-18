@@ -6,7 +6,8 @@ proprioception. The critic keeps the full state. ``presets=`` selects the goal a
 * ``numbered`` (default): the goal is the opening with the vial's number.
 * ``nearest``: the goal is any opening.
 * ``cnn``: the actor reads the retina as a 64 x 64 image through a CNN. By default it reads frozen foveated DINO tokens
-  of a 128 x 128 retina; ``env.observations.vision.tokens.params.num_layers`` exits DINO early to cut its cost.
+  of a 128 x 128 retina, from DINO's first six layers; ``env.observations.vision.tokens.params.num_layers`` sets how
+  many layers run, and ``null`` runs them all.
 
 The scene, the camera's mount, the rewards and the resets are the same with either actor. A matched non-foveated
 model is any of these with a large CMF constant, for example ``env.scene.eye.cmf_a_deg=1000``.
@@ -224,8 +225,9 @@ class TokensCfg(ObservationGroupCfg):
             checkpoint=DEFAULT_CHECKPOINT,
             revision=DEFAULT_REVISION,
             batch_size=128,
-            # Transformer layers to run before exiting; None runs all of them.
-            num_layers=None,
+            # Transformer layers to run before exiting; None runs all of them. Six trained best: more success than
+            # two layers or all of them, on one GPU and on four.
+            num_layers=6,
             # Compile the encoder with torch.compile: faster after a start-up cost of about a minute.
             compiled=True,
             data_type=CameraOutputNameCfg(),

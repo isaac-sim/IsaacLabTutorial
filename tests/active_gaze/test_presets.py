@@ -97,11 +97,10 @@ def test_resume_rejects_a_different_policy_action_chunk_or_dino_exit_layer():
         compose(["agent.algorithm.action_chunk_size=2"], saved)
     with pytest.raises(ValueError, match="policy"):
         compose(["presets=chunking,no_gaze_supervision,cnn"], saved)
-    # The early exit is saved with the run, and a run keeps the layers it trained on.
-    _, _, early = saved_run(["env.observations.vision.tokens.params.num_layers=6"])
-    assert (
-        early["dino"]["num_layers"] == 6
-        and compose(saved=early)[0].observations.vision.tokens.params["num_layers"] == 6
-    )
+    # The exit layer is saved with the run, and a run keeps the layers it trained on: here all of them, by ``null``.
+    layers = "env.observations.vision.tokens.params.num_layers"
+    _, _, full = saved_run([f"{layers}=null"])
+    assert full["dino"]["num_layers"] is None
+    assert compose(saved=full)[0].observations.vision.tokens.params["num_layers"] is None
     with pytest.raises(ValueError, match="exit layer"):
-        compose(["env.observations.vision.tokens.params.num_layers=4"], early)
+        compose([f"{layers}=4"], full)
