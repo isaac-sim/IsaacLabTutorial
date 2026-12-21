@@ -38,6 +38,29 @@ def test_reset_dataset_round_trip(tmp_path):
     assert torch.equal(loaded["states"]["phase"], torch.arange(8))
 
 
+@pytest.mark.parametrize("bad_shape", [False, True])
+def test_rejects_expanded_reset_states_before_copy(tmp_path, monkeypatch, bad_shape):
+    path = tmp_path / "resets.pt"
+    artifact = save_reset_dataset(path, _states(), generator={}, validation={})
+    if bad_shape:
+        artifact["states"]["vial_pose"] = torch.zeros(1).expand(8, 9)
+        message = "must have shape"
+    else:
+        monkeypatch.setattr(reset_dataset, "_MAX_RESET_ROWS", 8)
+        for name, tensor in artifact["states"].items():
+            artifact["states"][name] = tensor[:1].expand(9, *tensor.shape[1:])
+        artifact["row_count"] = 9
+        message = "exceeds the limit"
+    torch.save(artifact, path)
+
+    def fail_copy(*args, **kwargs):
+        pytest.fail("Unexpected copy before validating reset tensor dimensions")
+
+    monkeypatch.setattr(torch.Tensor, "contiguous", fail_copy)
+    with pytest.raises(ValueError, match=message):
+        load_reset_dataset(path)
+
+
 def test_reset_dataset_rejects_non_unit_quaternion(tmp_path):
     states = _states()
     states["vial_pose"][0, 6] = 0.5
