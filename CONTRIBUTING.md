@@ -1,14 +1,47 @@
-# Contribution Guidelines
+# Contributing
 
-Isaac Lab Tutorial is a community maintained project. We wholeheartedly welcome contributions to the project to make
-the tutorials more mature and useful for everyone. These may happen in forms of bug reports, feature requests,
-design proposals and more.
+Submit changes through a pull request. Describe the change and the checks you ran. Follow the
+repository's [development and validation guidance](README.md#setup).
 
-For information on how to contribute, see the
-[Isaac Lab Demos contribution guidelines](https://github.com/isaac-sim/isaaclab_demos/blob/main/CONTRIBUTING.md).
+## Contribution license
 
----
+Contributions to project-specific code are accepted under [Apache-2.0](LICENSE). Preserve
+existing copyright notices and component-specific license and provenance files, including the
+[workshop asset license](src/isaaclab_tutorial/assets/workshop/LICENSE) and the
+[Microduck license](src/isaaclab_tutorial/tasks/velocity/config/microduck/LICENSE) and
+[provenance](src/isaaclab_tutorial/tasks/velocity/config/microduck/PROVENANCE.txt).
 
+External assets, model weights, and proprietary NVIDIA products retain their own licenses
+and terms. The repository's Apache-2.0 license does not relicense them. Include the source,
+applicable license, and required attribution for any external material you contribute.
+Keep the relevant license texts and attribution notices with the affected component and
+update its provenance when adding or changing assets, media, or model references.
+Identify unresolved payload terms explicitly rather than applying the code license.
+
+## Developer Certificate of Origin
+
+Every commit in an external contribution must include a DCO sign-off. By adding it, you
+certify that your contribution satisfies the [Developer Certificate of Origin 1.1](https://developercertificate.org/)
+reproduced below.
+
+Use your name and email address and create signed-off commits with:
+
+```bash
+git commit --signoff -m "Describe the change"
+```
+
+Git adds a trailer in this form:
+
+```text
+Signed-off-by: Your Name <your.email@example.com>
+```
+
+Only sign off contributions for which you can make the certification. Maintainers accept
+external contributions after reviewing their provenance, applicable licenses, and sign-offs.
+
+## Developer Certificate of Origin 1.1
+
+```text
 Developer Certificate of Origin
 Version 1.1
 
@@ -43,3 +76,4 @@ By making a contribution to this project, I certify that:
     personal information I submit with it, including my sign-off) is
     maintained indefinitely and may be redistributed consistent with
     this project or the open source license(s) involved.
+```
