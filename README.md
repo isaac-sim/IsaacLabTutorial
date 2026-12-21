@@ -211,3 +211,32 @@ and run with `presets=physx,ovrtx`. The SO-101 task is not tuned for those backe
 
 The camera task also renders with Newton's OptiX renderer, which ray traces in hardware on RTX GPUs: install it
 with `uv sync --extra optix` and run with `presets=newton_mjwarp,newton_optix`.
+
+## License
+
+Project-specific code is licensed under [Apache-2.0](LICENSE). Existing component
+licenses and copyright notices remain applicable, including the
+[workshop asset license](src/isaaclab_tutorial/assets/workshop/LICENSE) and the
+[BSD-3-Clause license](src/isaaclab_tutorial/tasks/velocity/config/microduck/LICENSE)
+for Isaac Lab-derived Microduck code. See the
+[Microduck code provenance](src/isaaclab_tutorial/tasks/velocity/config/microduck/PROVENANCE.txt)
+for the source mapping.
+
+External assets, model weights, and proprietary NVIDIA products retain their own
+licenses and terms.
+
+### MicroDuck geometry
+
+The MicroDuck robot asset used by this tutorial derives from
+[Pollen Robotics' MicroDuck models](https://github.com/pollen-robotics/microduck_rl).
+Its 3D meshes and converted mesh adaptations are licensed under
+[CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/), with attribution,
+noncommercial, and share-alike requirements. The MJCF robot descriptions, export
+configurations, and Onshape part metadata carry Apache-2.0 terms. See the
+[MicroDuck asset license](https://github.com/isaac-sim/isaaclab_demos/blob/main/licenses/microduck-license.txt)
+and [asset provenance notice](https://github.com/isaac-sim/isaaclab_demos/blob/main/NOTICE)
+maintained in the demos repository.
+
+The BSD-3-Clause notice for this tutorial's Isaac Lab-derived Microduck code does
+not replace the CC BY-NC-SA 4.0 terms of the mesh geometry. Preserve the applicable
+asset licenses and attribution when contributing or redistributing geometry.
