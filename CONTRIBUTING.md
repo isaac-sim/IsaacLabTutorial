@@ -18,22 +18,6 @@ Keep the relevant license texts and attribution notices with the affected compon
 update its provenance when adding or changing assets, media, or model references.
 Identify unresolved payload terms explicitly rather than applying the code license.
 
-### MicroDuck asset licensing
-
-The MicroDuck robot asset used by this tutorial derives from
-[Pollen Robotics' MicroDuck models](https://github.com/pollen-robotics/microduck_rl).
-Its 3D meshes and converted mesh adaptations are licensed under
-[CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/), with attribution,
-noncommercial, and share-alike requirements. The MJCF robot descriptions, export
-configurations, and Onshape part metadata carry Apache-2.0 terms. See the
-[MicroDuck asset license](https://github.com/isaac-sim/isaaclab_demos/blob/main/licenses/microduck-license.txt)
-and [asset provenance notice](https://github.com/isaac-sim/isaaclab_demos/blob/main/NOTICE)
-maintained in the demos repository.
-
-The BSD-3-Clause notice for this tutorial's Isaac Lab-derived Microduck code does
-not replace the CC BY-NC-SA 4.0 terms of the mesh geometry. Preserve the applicable
-asset licenses and attribution when contributing or redistributing geometry.
-
 ## Developer Certificate of Origin
 
 Every commit in an external contribution must include a DCO sign-off. By adding it, you
