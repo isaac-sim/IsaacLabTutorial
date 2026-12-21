@@ -13,6 +13,8 @@ import torch
 
 FORMAT = "so101-vial-reset-dataset"
 SCHEMA_VERSION = 2
+# The fixed schema uses 90 bytes per canonical row. Bound copies of expanded tensors.
+_MAX_RESET_ROWS = 1_000_000
 PHASE_NAMES = (
     "approach",
     "pregrasp",
@@ -53,6 +55,15 @@ def _validate_state_fields(states: Mapping[str, Any]) -> None:
     for name in _BOOL_FIELDS:
         if states[name].dtype != torch.bool:
             raise ValueError(f"Reset field {name!r} must have a boolean dtype.")
+    row_count = int(states["phase"].shape[0]) if states["phase"].ndim == 1 else 0
+    if row_count == 0:
+        raise ValueError("Reset dataset must contain at least one row.")
+    if row_count > _MAX_RESET_ROWS:
+        raise ValueError(f"Reset dataset exceeds the limit of {_MAX_RESET_ROWS} rows.")
+    for name, trailing_shape in STATE_SHAPES.items():
+        expected = (row_count, *trailing_shape)
+        if tuple(states[name].shape) != expected:
+            raise ValueError(f"Reset field {name!r} must have shape {expected}, got {tuple(states[name].shape)}.")
 
 
 def _canonical_states(states: Mapping[str, Any]) -> dict[str, torch.Tensor]:
@@ -76,13 +87,7 @@ def validate_reset_states(states: Mapping[str, Any]) -> int:
     if not isinstance(states, Mapping):
         raise ValueError("Reset states must be a mapping.")
     _validate_state_fields(states)
-    row_count = int(states["phase"].shape[0]) if states["phase"].ndim == 1 else 0
-    if row_count == 0:
-        raise ValueError("Reset dataset must contain at least one row.")
-    for name, trailing_shape in STATE_SHAPES.items():
-        expected = (row_count, *trailing_shape)
-        if tuple(states[name].shape) != expected:
-            raise ValueError(f"Reset field {name!r} must have shape {expected}, got {tuple(states[name].shape)}.")
+    row_count = states["phase"].shape[0]
     for name in _FLOAT_FIELDS:
         if not bool(torch.isfinite(states[name]).all()):
             raise ValueError(f"Reset field {name!r} contains non-finite values.")
