@@ -182,7 +182,7 @@ uv run view-so101-resets --dataset outputs/reset_poses.pt --visualizer newton pr
 > [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/), with
 > attribution, noncommercial, and share-alike requirements. Commercial use requires
 > separate permission. The tutorial's Apache-2.0 and BSD-3-Clause code licenses do
-> not license this geometry. Review the [MicroDuck asset notices](ASSET_NOTICES.md#microduck-locomotion)
+> not license this geometry. Review the [MicroDuck asset notices](ASSET_NOTICES.md)
 > and [full asset license](licenses/microduck-license.txt) before loading the robot.
 
 The Microduck tasks use Newton MJWarp on an NVIDIA GPU. They cover standing
@@ -246,7 +246,7 @@ for the source mapping.
 
 External assets, model weights, and proprietary NVIDIA products retain their own
 licenses and terms. See [ASSET_NOTICES.md](ASSET_NOTICES.md) for the USD asset
-inventory, per-asset license files, and attribution.
+inventory and per-asset license files.
 
 ### MicroDuck geometry
 
@@ -254,6 +254,6 @@ MicroDuck meshes and converted mesh adaptations are licensed by
 [Pollen Robotics](https://github.com/pollen-robotics/microduck_rl) under
 [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/), with
 attribution, noncommercial, and share-alike requirements. See the
-[central asset notices](ASSET_NOTICES.md#microduck-locomotion) for provenance,
-applicable terms, and the [full asset license](licenses/microduck-license.txt).
+[central asset notices](ASSET_NOTICES.md) for the license summary and the
+[full asset license](licenses/microduck-license.txt) for applicable terms.
 These geometry terms are separate from the Apache-2.0 and BSD-3-Clause code licenses.
