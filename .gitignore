@@ -95,16 +95,8 @@ benchmark_*.json
 *.bak
 /datasets/
 
-# Generated training policies stay outside source control; retain the required reset dataset.
+# Training policies and reset datasets are downloaded from S3 or generated locally.
 *.pt
 *.onnx
 *.onnx.data
 *.jit
-!src/isaaclab_tutorial/assets/reset_poses.pt
-
-# Reference policies for the Microduck learning path.
-!/checkpoints/microduck/balance-head.pt
-!/checkpoints/microduck/balance.pt
-!/checkpoints/microduck/comparison-baseline.pt
-!/checkpoints/microduck/comparison-less-slip.pt
-!/checkpoints/microduck/walk.pt
