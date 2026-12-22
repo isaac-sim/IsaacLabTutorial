@@ -5,17 +5,18 @@ repository's [development and validation guidance](README.md#setup).
 
 ## Contribution license
 
-Contributions to project-specific code are accepted under [Apache-2.0](LICENSE). Preserve
-existing copyright notices and component-specific license and provenance files, including the
+The project accepts contributions only under the [Apache-2.0](LICENSE) license.
+By submitting a contribution, you agree to license it under Apache-2.0.
+
+Preserve existing copyright notices and component-specific license and provenance files, including the
 [workshop asset license](src/isaaclab_tutorial/assets/workshop/LICENSE) and the
 [Microduck code license](src/isaaclab_tutorial/tasks/velocity/config/microduck/LICENSE) and
 [provenance](src/isaaclab_tutorial/tasks/velocity/config/microduck/PROVENANCE.txt).
 
-External assets, model weights, and proprietary NVIDIA products retain their own licenses
-and terms. The repository's Apache-2.0 license does not relicense them. Include the source,
-applicable license, and required attribution for any external material you contribute.
-Keep the relevant license texts and attribution notices with the affected component and
-update its provenance when adding or changing assets, media, or model references.
+Existing third-party code, external assets, model weights, and proprietary NVIDIA products
+retain their own licenses and terms. The repository's Apache-2.0 license does not relicense
+them. Keep their license texts and attribution notices with the affected component and
+update its provenance when changing assets, media, or model references.
 For robot and workshop USD assets, also update [ASSET_NOTICES.md](ASSET_NOTICES.md)
 and the per-asset license files in `licenses/`.
 Identify unresolved payload terms explicitly rather than applying the code license.

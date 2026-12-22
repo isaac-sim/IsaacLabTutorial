@@ -188,7 +188,7 @@ Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
       same "printed page" as the copyright notice for easier
       identification within third-party archives.
 
-   Copyright 2024 The Isaac Lab Project Developers
+   Copyright [yyyy] [name of copyright owner]
 
    Licensed under the Apache License, Version 2.0 (the "License");
    you may not use this file except in compliance with the License.
@@ -201,3 +201,60 @@ Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
    WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
    See the License for the specific language governing permissions and
    limitations under the License.
+
+==============================================================================
+
+BSD-3-Clause: Isaac Lab-derived files
+
+The following files are adapted from Isaac Lab and are licensed under the
+BSD-3-Clause license reproduced below:
+
+  - src/isaaclab_tutorial/tasks/velocity/config/microduck/agents/rsl_rl_ppo_cfg.py
+  - src/isaaclab_tutorial/tasks/velocity/config/microduck/control.py
+  - src/isaaclab_tutorial/tasks/velocity/config/microduck/env_cfg.py
+  - src/isaaclab_tutorial/tasks/velocity/config/microduck/managers.py
+  - src/isaaclab_tutorial/tasks/velocity/config/microduck/robot.py
+  - src/isaaclab_tutorial/tasks/velocity/config/microduck/rough.py
+  - src/isaaclab_tutorial/tasks/velocity/config/microduck/scene.py
+  - src/isaaclab_tutorial/tasks/velocity/config/microduck/schedules.py
+  - src/isaaclab_tutorial/tasks/velocity/config/microduck/walking.py
+  - src/isaaclab_tutorial/tasks/velocity/config/microduck/xl330.py
+  - src/isaaclab_tutorial/tasks/velocity/mdp/actions.py
+  - src/isaaclab_tutorial/tasks/velocity/mdp/commands.py
+  - src/isaaclab_tutorial/tasks/velocity/mdp/curriculums.py
+  - src/isaaclab_tutorial/tasks/velocity/mdp/events.py
+  - src/isaaclab_tutorial/tasks/velocity/mdp/observations.py
+  - src/isaaclab_tutorial/tasks/velocity/mdp/rewards.py
+  - src/isaaclab_tutorial/tasks/velocity/mdp/symmetry.py
+  - src/isaaclab_tutorial/tasks/velocity/mdp/terminations.py
+
+Copyright (c) 2022-2026, The Isaac Lab Project Developers (https://github.com/isaac-sim/IsaacLab/blob/main/CONTRIBUTORS.md).
+
+All rights reserved.
+
+SPDX-License-Identifier: BSD-3-Clause
+
+Redistribution and use in source and binary forms, with or without modification,
+are permitted provided that the following conditions are met:
+
+1. Redistributions of source code must retain the above copyright notice,
+   this list of conditions and the following disclaimer.
+
+2. Redistributions in binary form must reproduce the above copyright notice,
+   this list of conditions and the following disclaimer in the documentation
+   and/or other materials provided with the distribution.
+
+3. Neither the name of the copyright holder nor the names of its contributors
+   may be used to endorse or promote products derived from this software without
+   specific prior written permission.
+
+THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS" AND
+ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED
+WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE
+DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE LIABLE FOR
+ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES
+(INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES;
+LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND
+ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
+(INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS
+SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
