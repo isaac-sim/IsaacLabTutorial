@@ -6,7 +6,7 @@ simulated and contain no third-party footage or audio.
 
 ## MP4
 
-Anthony Clark created this recording using NVIDIA OVRTX and a simulated
+The team at NVIDIA created this recording using NVIDIA OVRTX and a simulated
 SO-101 wrist-camera policy rollout from *Getting Started With Isaac Lab*.
 The video uses H.264/AVC encoding (libx264).
 
