@@ -1,3 +1,6 @@
+# Copyright (c) 2026, NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+# SPDX-License-Identifier: Apache-2.0
+
 """SO-101 state and wrist-camera tasks. Add ``presets=sim2real`` to either for robot-transfer randomization."""
 
 import gymnasium as gym

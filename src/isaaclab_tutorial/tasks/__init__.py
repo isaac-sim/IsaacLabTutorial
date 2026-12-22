@@ -1,3 +1,6 @@
+# Copyright (c) 2026, NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+# SPDX-License-Identifier: Apache-2.0
+
 """Task registrations exposed to the Isaac Lab CLI."""
 
 from isaaclab_tasks.utils import import_packages

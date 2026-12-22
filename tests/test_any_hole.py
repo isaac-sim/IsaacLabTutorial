@@ -1,3 +1,6 @@
+# Copyright (c) 2026, NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+# SPDX-License-Identifier: Apache-2.0
+
 """All four rack holes are valid; release, seating and stability remain required."""
 
 from types import SimpleNamespace
