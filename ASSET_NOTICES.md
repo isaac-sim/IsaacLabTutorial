@@ -10,7 +10,7 @@ Commercial use requires separate permission from the applicable rights holders.
 See the [full MicroDuck license](licenses/microduck-license.txt).
 
 Hosted asset paths below are relative to Isaac Lab's configured asset roots.
-The source links record the hosted license copies checked for the Isaac 6.2
+The source links record the hosted license copies checked for the Isaac 6.3
 asset root used by Isaac Lab 3.1; a custom asset root or replacement asset may
 carry different terms.
 
@@ -18,7 +18,7 @@ carry different terms.
 
 | Asset | Location | License / notice |
 | --- | --- | --- |
-| TheRobotStudio SO-101 follower, including its selected robot, sensor, and physics variants | `ISAAC_NUCLEUS_DIR/Robots_Multiphysics/RobotStudio/so101_new_calib_SysID/so101_new_calib.usda` | [Apache-2.0](licenses/so101-license.txt) |
+| TheRobotStudio SO-101 follower, including its selected robot, sensor, and physics variants | [ISAAC_NUCLEUS_DIR/Robots_Multiphysics/RobotStudio/so101_new_calib_SysID/so101_new_calib.usda](https://omniverse-content-production.s3-us-west-2.amazonaws.com/Assets/Isaac/6.3/Isaac/Robots_Multiphysics/RobotStudio/so101_new_calib_SysID/so101_new_calib.usda) | [Apache-2.0](licenses/so101-license.txt) |
 | Workshop desk | `src/isaaclab_tutorial/assets/workshop/desk.usda` | [Apache-2.0](licenses/workshop-desk-license.txt) |
 | Workshop rack | `src/isaaclab_tutorial/assets/workshop/rack.usda` and its referenced `rack_simple.usda` | [Apache-2.0](licenses/workshop-rack-license.txt) |
 | Workshop vial and camera variant | `src/isaaclab_tutorial/assets/workshop/vial.usda`, `vial_opaque.usda`, and `vial_labeled.usda` | [Apache-2.0](licenses/workshop-vial-license.txt) |
@@ -31,9 +31,9 @@ and vial entries include the referenced layers and the tracked workshop variants
 
 | Asset | Location | License / notice |
 | --- | --- | --- |
-| Pollen Robotics MicroDuck walking robot | `ISAACLAB_NUCLEUS_DIR/Robots/PollenRobotics/MicroDuck/microduck_walk.usd` | [Apache-2.0 descriptions / CC BY-NC-SA 4.0 geometry](licenses/microduck-license.txt) |
-| MicroDuck walking robot with gearbox backlash | `ISAACLAB_NUCLEUS_DIR/Robots/PollenRobotics/MicroDuck/microduck_walk_backlash.usd` | [Apache-2.0 descriptions / CC BY-NC-SA 4.0 geometry](licenses/microduck-license.txt) |
-| Framework default checker ground used for flat terrain | `ISAACLAB_NUCLEUS_DIR/Environments/Grid/default_ground_plane_checker_v1/default_ground_plane.usda` | [BSD-3-Clause USD layer](licenses/checker-ground-license.txt); [Isaac Sim material and texture terms](licenses/isaac-sim-asset-license.txt) |
+| Pollen Robotics MicroDuck walking robot | [ISAACLAB_NUCLEUS_DIR/Robots/PollenRobotics/MicroDuck/microduck_walk.usd](https://omniverse-content-production.s3-us-west-2.amazonaws.com/Assets/Isaac/6.3/Isaac/IsaacLab/Robots/PollenRobotics/MicroDuck/microduck_walk.usd) | [Apache-2.0 descriptions / CC BY-NC-SA 4.0 geometry](licenses/microduck-license.txt) |
+| MicroDuck walking robot with gearbox backlash | [ISAACLAB_NUCLEUS_DIR/Robots/PollenRobotics/MicroDuck/microduck_walk_backlash.usd](https://omniverse-content-production.s3-us-west-2.amazonaws.com/Assets/Isaac/6.3/Isaac/IsaacLab/Robots/PollenRobotics/MicroDuck/microduck_walk_backlash.usd) | [Apache-2.0 descriptions / CC BY-NC-SA 4.0 geometry](licenses/microduck-license.txt) |
+| Framework default checker ground used for flat terrain | [ISAACLAB_NUCLEUS_DIR/Environments/Grid/default_ground_plane_checker_v1/default_ground_plane.usda](https://omniverse-content-production.s3-us-west-2.amazonaws.com/Assets/Isaac/6.3/Isaac/IsaacLab/Environments/Grid/default_ground_plane_checker_v1/default_ground_plane.usda) | [BSD-3-Clause USD layer](licenses/checker-ground-license.txt); [Isaac Sim material and texture terms](licenses/isaac-sim-asset-license.txt) |
 
 MicroDuck derives from [Pollen Robotics' models](https://github.com/pollen-robotics/microduck_rl).
 NVIDIA converted the MJCF robot asset to USD for Isaac Lab. The meshes and
@@ -65,9 +65,9 @@ do not grant new rights or change existing rights.
 
 The license texts in `licenses/` are preserved from these sources:
 
-- **SO-101:** [LICENSE alongside the hosted robot](https://omniverse-content-production.s3-us-west-2.amazonaws.com/Assets/Isaac/6.2/Isaac/Robots_Multiphysics/RobotStudio/so101_new_calib_SysID/LICENSE).
+- **SO-101:** [LICENSE alongside the hosted robot](https://omniverse-content-production.s3-us-west-2.amazonaws.com/Assets/Isaac/6.3/Isaac/Robots_Multiphysics/RobotStudio/so101_new_calib_SysID/LICENSE).
 - **Workshop desk, rack, and vial:** the existing [workshop LICENSE](src/isaaclab_tutorial/assets/workshop/LICENSE), retained beside the assets. Each root-level asset license copy contains the same text.
-- **MicroDuck:** [LICENSE alongside the hosted robot](https://omniverse-content-production.s3-us-west-2.amazonaws.com/Assets/Isaac/6.2/Isaac/IsaacLab/Robots/PollenRobotics/MicroDuck/LICENSE). Its text matches the [demos repository's copy](https://github.com/isaac-sim/isaaclab_demos/blob/e04f4be4c812eb57bd4d392b9dabb6cf22f85647/licenses/microduck-license.txt).
+- **MicroDuck:** [LICENSE alongside the hosted robot](https://omniverse-content-production.s3-us-west-2.amazonaws.com/Assets/Isaac/6.3/Isaac/IsaacLab/Robots/PollenRobotics/MicroDuck/LICENSE). Its text matches the [demos repository's copy](https://github.com/isaac-sim/isaaclab_demos/blob/e04f4be4c812eb57bd4d392b9dabb6cf22f85647/licenses/microduck-license.txt).
 - **Checker-ground USD layer:** the hosted USD's BSD-3-Clause header and the [Isaac Lab license](https://github.com/isaac-sim/IsaacLab/blob/2742c2d5e6b950d0150781e384bcd8388c29e3ee/LICENSE).
 - **Isaac Sim materials and textures:** the [license text used by Isaac Lab Demos](https://github.com/isaac-sim/isaaclab_demos/blob/e04f4be4c812eb57bd4d392b9dabb6cf22f85647/licenses/isaac-sim-asset-license.txt).
 

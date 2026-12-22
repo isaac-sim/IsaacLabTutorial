@@ -26,6 +26,11 @@ identify bundled payloads whose separate license terms need confirmation.
 
 Linux x86-64 or Windows 11, Python 3.12, Git LFS, an NVIDIA GPU with a CUDA 13-compatible driver, and `uv`.
 
+The pinned Isaac Lab 3.1 dependency uses the Isaac 6.3 asset root by default:
+`https://omniverse-content-production.s3-us-west-2.amazonaws.com/Assets/Isaac/6.3`.
+If you previously set `ISAACSIM_ASSET_ROOT` to a 6.2 asset root, remove that
+override or update it to the 6.3 root above.
+
 Install [Git Large File Storage (Git LFS)](https://git-lfs.com/) on the machine
 where you'll clone the project. Git LFS is required for the repository's media
 and assets, including when course checkout commands skip downloading them.
