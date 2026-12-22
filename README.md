@@ -167,6 +167,14 @@ uv run view-so101-resets --dataset outputs/reset_poses.pt --visualizer newton pr
 
 ## Microduck Locomotion
 
+> **MicroDuck geometry license:** The robot's mesh geometry and converted mesh
+> adaptations are licensed by Pollen Robotics under
+> [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/), with
+> attribution, noncommercial, and share-alike requirements. Commercial use requires
+> separate permission. The tutorial's Apache-2.0 and BSD-3-Clause code licenses do
+> not license this geometry. Review the [asset license details](#microduck-geometry)
+> before loading the robot.
+
 The Microduck tasks use Newton MJWarp on an NVIDIA GPU. They cover standing
 balance, head control, walking, a stronger foot-slip penalty, and rough
 terrain. The pretrained policies are in [`checkpoints/microduck/`](checkpoints/microduck/)
@@ -237,10 +245,13 @@ Its 3D meshes and converted mesh adaptations are licensed under
 [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/), with attribution,
 noncommercial, and share-alike requirements. The MJCF robot descriptions, export
 configurations, and Onshape part metadata carry Apache-2.0 terms. See the
-[MicroDuck asset license](https://github.com/isaac-sim/isaaclab_demos/blob/main/licenses/microduck-license.txt)
-and [asset provenance notice](https://github.com/isaac-sim/isaaclab_demos/blob/main/NOTICE)
-maintained in the demos repository.
+[license distributed with the hosted MicroDuck asset](https://omniverse-content-production.s3-us-west-2.amazonaws.com/Assets/Isaac/6.2/Isaac/IsaacLab/Robots/PollenRobotics/MicroDuck/LICENSE).
+The asset is converted from Pollen Robotics' MJCF model to USD for Isaac Lab;
+converted mesh adaptations retain the CC BY-NC-SA 4.0 terms.
 
-The BSD-3-Clause notice for this tutorial's Isaac Lab-derived Microduck code does
-not replace the CC BY-NC-SA 4.0 terms of the mesh geometry. Preserve the applicable
-asset licenses and attribution when contributing or redistributing geometry.
+Neither the Apache-2.0 license for tutorial-specific code nor the BSD-3-Clause
+notices for Isaac Lab-derived code replace the mesh geometry's CC BY-NC-SA 4.0
+terms. Preserve Pollen Robotics' attribution and applicable notices, identify
+modifications, and distribute adapted geometry under CC BY-NC-SA 4.0 or a
+compatible license permitted by its terms. Commercial use requires separate
+permission from the applicable rights holders.
