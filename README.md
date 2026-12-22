@@ -46,6 +46,7 @@ git clone https://github.com/isaac-sim/IsaacLabTutorial.git
 cd IsaacLabTutorial
 git lfs install --local
 git lfs pull
+uv run --no-project python scripts/download_training_assets.py
 uv sync --locked
 uv run pytest -q
 ```
@@ -54,6 +55,12 @@ If you already cloned the repository without Git LFS, install it, then run
 `git lfs install --local` and `git lfs pull` from the repository root. This
 replaces LFS pointer files with the actual assets. Course checkouts that
 intentionally skip assets should follow their lesson's download instructions.
+
+The pretrained MicroDuck policies and SO-101 reset dataset are hosted on S3.
+Run `uv run --no-project python scripts/download_training_assets.py` to download
+and verify all six files. Use `--only checkpoints` or `--only dataset` to fetch
+one group. Verified local files are reused, so the command can be rerun after an
+interrupted download. Git LFS remains required for the workshop USD assets and media.
 
 ### Optional Recording and Experiment Tracking
 
@@ -152,7 +159,7 @@ collision-kernel buffer in this scene. Playback already uses deterministic polic
 **Resets**
 - Episodes start from a physics-validated reset dataset (`assets/reset_poses.pt`). It covers eight phases of
   the task, from the home pose through to release.
-- Training samples all phases; evaluation starts from home. Both verify the tracked file against
+- Training samples all phases; evaluation starts from home. Both verify the downloaded file against
   `RESET_DATASET_SHA256` in `src/isaaclab_tutorial/assets/__init__.py`.
 - For custom training data, set `dataset_path` and `dataset_sha256` in the reset event parameters.
   Record the file SHA-256 after validating the generated poses in a trusted environment.
@@ -169,8 +176,8 @@ uv run view-so101-resets --dataset outputs/reset_poses.pt --visualizer newton pr
 
 The Microduck tasks use Newton MJWarp on an NVIDIA GPU. They cover standing
 balance, head control, walking, a stronger foot-slip penalty, and rough
-terrain. The pretrained policies are in [`checkpoints/microduck/`](checkpoints/microduck/)
-and are downloaded by Git LFS.
+terrain. The pretrained policies are downloaded to `checkpoints/microduck/`
+by `scripts/download_training_assets.py`.
 
 ### Play a Trained Policy
 
