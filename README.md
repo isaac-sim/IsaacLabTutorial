@@ -62,6 +62,9 @@ intentionally skip assets should follow their lesson's download instructions.
 
 ### Optional Recording and Experiment Tracking
 
+See [installation dependency details](docs/INSTALLATION_DEPENDENCIES.md) for default
+packages, the separate SO-101 CPU environment, and video/FFmpeg dependencies.
+
 Add `--extra video` to `uv run` commands that record videos with `--video` or
 `record_video`. This installs Isaac Lab's MoviePy dependency through `isaaclab[video]`.
 
