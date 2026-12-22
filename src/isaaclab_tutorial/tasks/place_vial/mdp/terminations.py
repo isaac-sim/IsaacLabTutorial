@@ -1,3 +1,6 @@
+# Copyright (c) 2026, NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+# SPDX-License-Identifier: Apache-2.0
+
 """Termination terms: confirmed placement success and a dropped vial.
 
 Out-of-workspace vials and unstable robots use the lift task's ``out_of_bound`` and ``abnormal_robot_state``.

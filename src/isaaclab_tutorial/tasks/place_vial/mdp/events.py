@@ -1,3 +1,6 @@
+# Copyright (c) 2026, NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+# SPDX-License-Identifier: Apache-2.0
+
 """Event terms: dataset resets, and the joint, encoder and camera randomization Isaac Lab does not provide."""
 
 from __future__ import annotations

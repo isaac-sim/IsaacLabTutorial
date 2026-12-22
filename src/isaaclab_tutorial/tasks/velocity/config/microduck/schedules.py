@@ -1,5 +1,9 @@
-# Copyright (c) 2026, NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+# Copyright (c) 2022-2026, The Isaac Lab Project Developers (https://github.com/isaac-sim/IsaacLab/blob/main/CONTRIBUTORS.md).
+# Copyright (c) 2026, NVIDIA CORPORATION & AFFILIATES.
+# All rights reserved.
+#
 # SPDX-License-Identifier: BSD-3-Clause
+
 """Resolve the Microduck recipe's schedules on GA's fast configuration path.
 
 GA skips OmegaConf interpolation when all overrides are consumed by its preset

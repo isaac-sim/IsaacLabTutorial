@@ -1,5 +1,9 @@
-# Copyright (c) 2026, NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+# Copyright (c) 2022-2026, The Isaac Lab Project Developers (https://github.com/isaac-sim/IsaacLab/blob/main/CONTRIBUTORS.md).
+# Copyright (c) 2026, NVIDIA CORPORATION & AFFILIATES.
+# All rights reserved.
+#
 # SPDX-License-Identifier: BSD-3-Clause
+
 """A plane, a MicroDuck, and the sensors that explain its contact with the ground."""
 
 import isaaclab.sim as sim_utils
