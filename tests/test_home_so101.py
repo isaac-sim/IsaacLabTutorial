@@ -143,3 +143,19 @@ def test_tracking_fault_report_does_not_claim_hold(monkeypatch, tmp_path):
         h.home(robot, mapping, np.full(6, 0.5), execute=True, report_path=report_path)
     assert json.loads(report_path.read_text())["status"] == "failed_released"
     assert writes[-1] == ("disable",)
+
+
+@pytest.mark.parametrize("digest", [None, "a" * 64])
+def test_homing_checks_the_map_before_connecting(tmp_path, monkeypatch, capsys, digest):
+    import sys
+
+    path = tmp_path / "map.json"
+    path.write_text("{}")
+    argv = ["home_so101.py", "--port", "unused", "--joint-map", str(path), "--start-pose", "unused", "--execute"]
+    if digest:
+        argv.extend(["--joint-map-sha256", digest])
+    monkeypatch.setattr(sys, "argv", argv)
+    with pytest.raises(SystemExit) as exc:
+        h.main()
+    assert exc.value.code == 2
+    assert ("does not match" if digest else "requires --joint-map-sha256") in capsys.readouterr().err

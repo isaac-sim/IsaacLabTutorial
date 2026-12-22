@@ -21,9 +21,9 @@ from pathlib import Path
 import numpy as np
 
 if __package__:
-    from .deploy import JOINTS, JointMap
+    from .deploy import JOINTS, JointMap, read_joint_map
 else:
-    from deploy import JOINTS, JointMap
+    from deploy import JOINTS, JointMap, read_joint_map
 
 
 def homing_step(command, measured, goal, step_rad, tracking_limit_rad):
@@ -187,18 +187,19 @@ def main():
     parser.add_argument("--port", required=True)
     parser.add_argument("--id", default="wowrobo_follower")
     parser.add_argument("--joint-map", required=True, type=Path)
+    parser.add_argument("--joint-map-sha256", help="SHA-256 recorded separately after reviewing the map")
     parser.add_argument("--start-pose", required=True, type=Path)
     parser.add_argument("--speed-deg-s", default=5.0, type=float)
     parser.add_argument("--execute", action="store_true")
     parser.add_argument("--report", type=Path, default=Path("outputs/so101_homing/latest.json"))
     args = parser.parse_args()
-    from lerobot.robots.so_follower import SO101Follower, SO101FollowerConfig
-
-    data = json.loads(args.joint_map.read_text())
+    data = read_joint_map(parser, args)
     mapping = JointMap(data)
     goal = np.asarray(json.loads(args.start_pose.read_text())["position"], dtype=float)
     if not data.get("calibration_sha256"):
         parser.error("Homing requires a joint map bound to the current calibration file")
+    from lerobot.robots.so_follower import SO101Follower, SO101FollowerConfig
+
     robot = SO101Follower(SO101FollowerConfig(port=args.port, id=args.id, use_degrees=True))
     try:
         robot.bus.connect()

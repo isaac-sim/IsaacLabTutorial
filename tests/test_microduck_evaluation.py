@@ -3,14 +3,43 @@
 """An invalid trial must be counted without discarding other trials or inventing averages."""
 
 import json
+import pickle
 import sys
 from pathlib import Path
 from types import SimpleNamespace
+from unittest.mock import Mock
 
+import pytest
 import torch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
-from evaluate import Metrics, check_walking_gait, summarize, summarize_gait
+from evaluate import Metrics, check_walking_gait, load_checkpoint, summarize, summarize_gait
+
+
+@pytest.mark.parametrize("restore_iteration", [True, False])
+def test_checkpoint_restores_runner_state(tmp_path, restore_iteration):
+    path = tmp_path / "model.pt"
+    weights = torch.tensor([1.0, 2.0])
+    torch.save({"actor_state_dict": {"weight": weights}, "iter": 7, "infos": None}, path)
+    runner = SimpleNamespace(alg=Mock(), current_learning_iteration=0)
+    runner.alg.load.return_value = restore_iteration
+    load_checkpoint(runner, path)
+    state = runner.alg.load.call_args.args[0]
+    runner.alg.load.assert_called_once_with(state, load_cfg=None, strict=True)
+    torch.testing.assert_close(state["actor_state_dict"]["weight"], weights)
+    assert runner.current_learning_iteration == (7 if restore_iteration else 0)
+
+
+def test_checkpoint_rejects_custom_objects_before_restoring_state(tmp_path, monkeypatch):
+    # Require an explicit restricted load even when PyTorch's default is overridden.
+    monkeypatch.delenv("TORCH_FORCE_WEIGHTS_ONLY_LOAD", raising=False)
+    monkeypatch.setenv("TORCH_FORCE_NO_WEIGHTS_ONLY_LOAD", "1")
+    path = tmp_path / "model.pt"
+    torch.save({"infos": SimpleNamespace()}, path)
+    runner = SimpleNamespace(alg=Mock())
+    with pytest.raises(pickle.UnpicklingError):
+        load_checkpoint(runner, path)
+    runner.alg.load.assert_not_called()
 
 
 def test_invalid_terminal_state_keeps_other_trials():

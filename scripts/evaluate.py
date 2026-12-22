@@ -291,6 +291,13 @@ def summarize(metrics, group, step_dt, phase=None):
     return row
 
 
+def load_checkpoint(runner: OnPolicyRunner, path: Path) -> None:
+    """Restore the runner state using PyTorch's restricted checkpoint loader."""
+    state = torch.load(path, map_location="cpu", weights_only=True)
+    if runner.alg.load(state, load_cfg=None, strict=True):
+        runner.current_learning_iteration = state["iter"]
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--task", default="Course-Microduck-Walk-v0")
@@ -360,7 +367,7 @@ def main():
                     log_dir=None,
                     device=simulation.device,
                 )
-                runner.load(str(args.checkpoint))
+                load_checkpoint(runner, args.checkpoint)
                 policy = runner.get_inference_policy(device=simulation.device)
             if args.start_delay > 0:
                 print(f"Open the viewer now; stepping begins in {args.start_delay:g} seconds.", flush=True)

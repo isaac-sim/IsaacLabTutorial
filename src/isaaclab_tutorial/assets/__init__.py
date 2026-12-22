@@ -8,6 +8,8 @@ VIAL_LABELED_USD = ASSET_ROOT / "workshop" / "vial_labeled.usda"
 RACK_USD = ASSET_ROOT / "workshop" / "rack.usda"
 DESK_USD = ASSET_ROOT / "workshop" / "desk.usda"
 RESET_DATASET = ASSET_ROOT / "reset_poses.pt"
+# Independently pin the reviewed training and acceptance starts, including their metadata.
+RESET_DATASET_SHA256 = "388771453ab7e4128ac1bb8410583bac62119324b7290110c22501edd43bbac5"
 
 
 def validate_assets() -> list[str]:

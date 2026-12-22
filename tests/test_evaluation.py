@@ -8,6 +8,7 @@ import torch
 
 from isaaclab_rl import rsl_rl
 
+from isaaclab_tutorial.assets import RESET_DATASET_SHA256
 from isaaclab_tutorial.utils import evaluation
 from isaaclab_tutorial.utils.evaluation import _install_episode_counter
 
@@ -26,6 +27,11 @@ class _FakeWrapper:
     def __init__(self):
         self.num_envs = 2
         self.unwrapped = self
+        self._so101_reset_dataset_sha256 = RESET_DATASET_SHA256
+        self._so101_reset_grasped = torch.zeros(2, dtype=torch.bool)
+        self._so101_reset_lifted = torch.zeros(2, dtype=torch.bool)
+        self._so101_reset_vial_pose = torch.tensor([0.23, -0.04, 0.05, 0, 0, 0, 1.0]).repeat(2, 1)
+        self._so101_reset_rack_pose = torch.tensor([0.18, 0.08, 0.04, 0, 0, 0, 1.0]).repeat(2, 1)
         self.cfg = SimpleNamespace(
             scene=SimpleNamespace(robot=SimpleNamespace(init_state=SimpleNamespace(pos=(0, 0, 0))))
         )
@@ -104,6 +110,7 @@ def test_episode_counter_counts_each_world_once_and_reports_outcomes(monkeypatch
     assert result["mean_time_to_success_s"] == pytest.approx(8.5)
     saved = json.loads(output.read_text())
     assert saved["summary"] == result
+    assert saved["runtime"]["reset_dataset_sha256"] == RESET_DATASET_SHA256
     assert saved["argv"] == ["--checkpoint", "source.pt"]
     assert saved["runtime"]["episode_length_s"] == 30.0
     assert saved["runtime"]["observation_corruption"] == {"wrist_rgb": True}
@@ -124,3 +131,20 @@ def test_episode_counter_rejects_a_mismatched_batch(monkeypatch):
 def test_episode_counter_requires_a_positive_target():
     with pytest.raises(ValueError):
         _install_episode_counter(target=0)
+
+
+@pytest.mark.parametrize("case", ["custom", "grasped", "lifted", "seated"])
+def test_audit_rejects_untrusted_or_started_episodes_before_stepping(monkeypatch, case):
+    monkeypatch.setattr(rsl_rl, "RslRlVecEnvWrapper", _FakeWrapper)
+    monkeypatch.setattr(evaluation, "EXACT_EVALUATION_ACTIVE", False)
+    _install_episode_counter(target=2)
+    wrapper = _FakeWrapper()
+    if case == "custom":
+        wrapper._so101_reset_dataset_sha256 = "0" * 64
+    elif case == "seated":
+        wrapper._so101_reset_vial_pose[1, :3] = torch.tensor([0.18, 0.08, 0.07])
+    else:
+        getattr(wrapper, f"_so101_reset_{case}")[1] = True
+    with pytest.raises(RuntimeError, match="acceptance audit"):
+        wrapper.step(torch.zeros((2, 6)))
+    assert next(wrapper.steps).tolist() == [True, False]

@@ -1,5 +1,6 @@
 """Portable reset-artifact schema tests."""
 
+import zipfile
 from types import SimpleNamespace
 
 import pytest
@@ -36,6 +37,55 @@ def test_reset_dataset_round_trip(tmp_path):
     assert loaded["row_count"] == 8
     assert loaded["phase_names"] == PHASE_NAMES
     assert torch.equal(loaded["states"]["phase"], torch.arange(8))
+
+
+@pytest.mark.parametrize("case", ["compressed", "extra_storage", "size", "metadata", "digest"])
+def test_archive_checks_precede_deserialization(tmp_path, monkeypatch, case):
+    path = tmp_path / "resets.pt"
+    artifact = save_reset_dataset(path, _states(), generator={}, validation={})
+    expected = None
+    if case == "compressed":
+        with zipfile.ZipFile(path, "a", compression=zipfile.ZIP_DEFLATED) as archive:
+            archive.writestr("resets/data/7", b"small test payload")
+        message = "Compressed"
+    elif case == "extra_storage":
+        artifact["validation"]["extra"] = torch.ones(1)
+        torch.save(artifact, path)
+        message = "storage"
+    elif case == "size":
+        monkeypatch.setattr(reset_dataset, "_MAX_ARCHIVE_BYTES", path.stat().st_size - 1)
+        message = "size limit"
+    elif case == "metadata":
+        monkeypatch.setattr(reset_dataset, "_MAX_METADATA_BYTES", 10)
+        message = "metadata limits"
+    else:
+        expected = "0" * 64
+        message = "SHA-256"
+
+    def fail_load(*args, **kwargs):
+        pytest.fail("Unexpected deserialization before archive checks")
+
+    monkeypatch.setattr(torch, "load", fail_load)
+    with pytest.raises(ValueError, match=message):
+        load_reset_dataset(path, expected_sha256=expected)
+
+
+def test_rejects_recursive_metadata(tmp_path):
+    generator = {}
+    generator["self"] = generator
+    with pytest.raises(ValueError, match="structural limits"):
+        save_reset_dataset(tmp_path / "resets.pt", _states(), generator=generator, validation={})
+
+
+def test_metadata_cannot_alias_state_tensors(tmp_path):
+    path = tmp_path / "resets.pt"
+    artifact = save_reset_dataset(path, _states(), generator={}, validation={})
+    artifact["generator"]["nested"] = [artifact["states"]["phase"]]
+    torch.save(artifact, path)
+    with pytest.raises(ValueError, match="simple values"):
+        load_reset_dataset(path)
+    with pytest.raises(ValueError, match="simple values"):
+        save_reset_dataset(path, _states(), generator=artifact["generator"], validation={})
 
 
 @pytest.mark.parametrize("bad_shape", [False, True])

@@ -19,6 +19,8 @@ from pathlib import Path
 
 import torch
 
+from isaaclab_tutorial.assets import RESET_DATASET_SHA256
+
 DEFAULT_EVALUATION_EPISODES = 1024
 """Default acceptance audit size: the 128 canonical home-pose starts, each played eight times."""
 
@@ -69,13 +71,28 @@ def _install_episode_counter(target: int) -> list[str]:
 
     def counted_step(self, actions):
         nonlocal counted, max_rack_force, initial_rows, initial_poses, runtime
+        if self.num_envs != target:
+            raise RuntimeError(f"The exact audit runs one episode per environment: use --num_envs {target}.")
         if runtime is None:
+            digest = getattr(self.unwrapped, "_so101_reset_dataset_sha256", None)
+            if digest != RESET_DATASET_SHA256:
+                raise RuntimeError("The acceptance audit requires the canonical reset dataset.")
+            from isaaclab_tutorial.tasks.place_vial.mdp.geometry import tabletop_vial_overlaps_rack
+
+            env = self.unwrapped
+            if (
+                env._so101_reset_grasped.any()
+                or env._so101_reset_lifted.any()
+                or tabletop_vial_overlaps_rack(env._so101_reset_vial_pose, env._so101_reset_rack_pose).any()
+            ):
+                raise RuntimeError("The acceptance audit requires unstarted poses clear of the rack.")
             manager = getattr(getattr(self.unwrapped, "sim", None), "physics_manager", None)
             forward = getattr(manager, "forward", None)
             code = getattr(forward, "__code__", None)
             step_code = getattr(getattr(self.unwrapped, "step", None), "__code__", None)
             cfg = getattr(self.unwrapped, "cfg", None)
             runtime = {
+                "reset_dataset_sha256": digest,
                 "success_criterion": "any_rack_hole_v1",
                 "cuda_visible_devices": os.environ.get("CUDA_VISIBLE_DEVICES"),
                 "first_step_utc": datetime.now(UTC).isoformat(),
@@ -126,8 +143,6 @@ def _install_episode_counter(target: int) -> list[str]:
                 if getattr(cfg, "actions", None) is not None
                 else {},
             }
-        if self.num_envs != target:
-            raise RuntimeError(f"The exact audit runs one episode per environment: use --num_envs {target}.")
         if initial_rows is None and hasattr(self.unwrapped, "_so101_reset_row"):
             initial_rows = self.unwrapped._so101_reset_row.cpu().tolist()
             for key, attribute in (
