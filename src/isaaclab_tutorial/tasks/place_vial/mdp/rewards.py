@@ -1,3 +1,6 @@
+# Copyright (c) 2026, NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+# SPDX-License-Identifier: Apache-2.0
+
 """Reward terms: dense approach and transport shaping, one-time milestones, and success."""
 
 from __future__ import annotations

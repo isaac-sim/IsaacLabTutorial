@@ -1,3 +1,6 @@
+# Copyright (c) 2026, NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+# SPDX-License-Identifier: Apache-2.0
+
 """Vial, rack and gripper quantities shared by the observation, reward and termination terms."""
 
 from __future__ import annotations

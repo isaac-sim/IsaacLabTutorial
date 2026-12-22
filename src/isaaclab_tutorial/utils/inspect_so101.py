@@ -1,3 +1,6 @@
+# Copyright (c) 2026, NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+# SPDX-License-Identifier: Apache-2.0
+
 # /// script
 # requires-python = ">=3.12,<3.13"
 # dependencies = ["lerobot[feetech]==0.6.1", "torch==2.10.0", "torchvision==0.25.0"]
