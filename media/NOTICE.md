@@ -59,8 +59,7 @@ uv run --extra video isaaclab play --task IsaacTutorial-Place-Vial-SO101-Camera 
 ```
 
 Use the recorded MP4 under the run's `videos/play/` directory as the input below.
-These conversion commands require an FFmpeg executable on `PATH`; see the
-[video dependency notes](../docs/INSTALLATION_DEPENDENCIES.md#video-recording).
+These conversion commands require an FFmpeg executable on `PATH`.
 
 ```bash
 ffmpeg -y -i /path/to/recorded.mp4 -t 9.1 -vf scale=960:540 -r 30 -c:v libx264 -pix_fmt yuv420p -an media/demo.mp4
