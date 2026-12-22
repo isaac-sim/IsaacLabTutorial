@@ -30,7 +30,10 @@ def test_checkpoint_restores_runner_state(tmp_path, restore_iteration):
     assert runner.current_learning_iteration == (7 if restore_iteration else 0)
 
 
-def test_checkpoint_rejects_custom_objects_before_restoring_state(tmp_path):
+def test_checkpoint_rejects_custom_objects_before_restoring_state(tmp_path, monkeypatch):
+    # Require an explicit restricted load even when PyTorch's default is overridden.
+    monkeypatch.delenv("TORCH_FORCE_WEIGHTS_ONLY_LOAD", raising=False)
+    monkeypatch.setenv("TORCH_FORCE_NO_WEIGHTS_ONLY_LOAD", "1")
     path = tmp_path / "model.pt"
     torch.save({"infos": SimpleNamespace()}, path)
     runner = SimpleNamespace(alg=Mock())

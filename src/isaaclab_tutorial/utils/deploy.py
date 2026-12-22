@@ -207,6 +207,31 @@ class LatestCamera:
         self.capture.release()
 
 
+def read_joint_map(parser: argparse.ArgumentParser, args: argparse.Namespace) -> dict:
+    """Check the same bytes that will be parsed, before opening the motor bus."""
+    if args.execute and not args.joint_map_sha256:
+        parser.error("--execute requires --joint-map-sha256")
+    map_bytes = args.joint_map.read_bytes()
+    if args.joint_map_sha256 is not None and hashlib.sha256(map_bytes).hexdigest() != args.joint_map_sha256.lower():
+        parser.error("Joint map does not match the recorded SHA-256")
+    return json.loads(map_bytes)
+
+
+def configure_from_current_pose(robot, mapping: JointMap, start_pose: dict) -> np.ndarray:
+    """Recheck the arm after policy warmup and seed goals from that measurement."""
+    robot.bus.disable_torque()
+    sampled_at = time.monotonic()
+    native = robot.bus.sync_read("Present_Position")
+    measured = mapping.positions(native)
+    mapping.require_in_limits(measured)
+    require_start_pose(measured, start_pose)
+    robot.bus.sync_write("Goal_Position", native)
+    if time.monotonic() - sampled_at > 0.1:
+        raise RuntimeError("Motor initialization exceeded 100 ms; refusing to enable torque")
+    robot.configure()
+    return measured
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--bundle", type=Path, required=True, help="LEAPP YAML with adjacent contract.json")
@@ -237,12 +262,7 @@ def main():
         args.trace.parent.mkdir(parents=True, exist_ok=True)
         if args.trace.exists():
             parser.error("trace already exists; choose a new filename")
-    if args.execute and not args.joint_map_sha256:
-        parser.error("--execute requires --joint-map-sha256")
-    map_bytes = args.joint_map.read_bytes()
-    if args.joint_map_sha256 is not None and hashlib.sha256(map_bytes).hexdigest() != args.joint_map_sha256.lower():
-        parser.error("Joint map does not match the recorded SHA-256")
-    map_data = json.loads(map_bytes)
+    map_data = read_joint_map(parser, args)
     mapping = JointMap(map_data)
     start_pose = json.loads(args.start_pose.read_text()) if args.start_pose else None
     if args.execute and not mapping.verified:
@@ -299,9 +319,8 @@ def main():
         policy.infer(camera.frame(), previous, np.zeros(6), target)
         if args.execute:
             motors_configured = True
-            robot.bus.disable_torque()
-            robot.bus.sync_write("Goal_Position", native)
-            robot.configure()
+            previous = configure_from_current_pose(robot, mapping, start_pose)
+            target = previous.copy()
         policy.history.clear()
         policy.action.fill(0)
         previous_time = time.monotonic()

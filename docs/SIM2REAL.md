@@ -138,11 +138,14 @@ plus a tolerance.
 
 `home_so101.py` moves the arm to this pose. It interpolates joint targets and does **not** avoid collisions,
 so clear the rack and vial from the path first. Always preview before executing; the preview makes no motor
-writes:
+writes. For the first supervised home move, review the provisional map and record its SHA-256 separately
+before the preview. Use that recorded digest for homing only. Once you finish the physical checks and set
+`verified`, record the updated digest as described in section 4.
 
 ```bash
 uv run --script src/isaaclab_tutorial/utils/home_so101.py --joint-map "$SO101_JOINT_MAP" --start-pose config/so101_start_pose.json --port "$SO101_FOLLOWER_PORT"
-# then the same command with --execute   (optional: --speed-deg-s 3, at most 10; default 5)
+# Then add --joint-map-sha256 "$SO101_JOINT_MAP_SHA256" --execute
+# Optional speed: --speed-deg-s 3 (at most 10, default 5)
 ```
 
 - **Success:** all joints stay within 2° for 0.5 s. The script prints **Home reached** and the **motors stay
@@ -198,7 +201,7 @@ with fresh image and action history.
 
 | Flag | Effect |
 | --- | --- |
-| `--execute` | Sends motor commands. Requires `verified: true`, a `calibration_sha256`, and `--start-pose`. Before enabling torque it checks the calibration hash, joint limits and start pose, then seeds each motor goal with its current position. |
+| `--execute` | Sends motor commands. Requires `verified: true`, a `calibration_sha256`, and `--start-pose`. After policy warmup it checks the joint limits and start pose again and seeds the motor goals from the fresh measurement before enabling torque. |
 | `--joint-map-sha256 HEX` | Required with `--execute`. Checks the exact map file against the recorded digest. |
 | `--start-pose FILE` | Required with `--execute`; refuses to start unless every joint is within `tolerance_rad` of home. |
 | `--trace NEW.npz` | Saves the 120 Hz measured/target/action trace and the policy-resolution RGB frames, including on Ctrl+C. The file must not already exist. |
