@@ -15,8 +15,9 @@ External assets, model weights, and proprietary NVIDIA products retain their own
 and terms. The repository's Apache-2.0 license does not relicense them. Include the source,
 applicable license, and required attribution for any external material you contribute.
 Keep the relevant license texts and attribution notices with the affected component and
-update [ASSET_NOTICES.md](ASSET_NOTICES.md), its per-asset files in `licenses/`, and
-its provenance when adding or changing assets, media, or model references.
+update its provenance when adding or changing assets, media, or model references.
+For robot and workshop USD assets, also update [ASSET_NOTICES.md](ASSET_NOTICES.md)
+and the per-asset license files in `licenses/`.
 Identify unresolved payload terms explicitly rather than applying the code license.
 
 ## Developer Certificate of Origin

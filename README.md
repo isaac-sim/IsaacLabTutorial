@@ -21,8 +21,7 @@ placement](https://isaac-sim.github.io/IsaacLab/release/3.1.0/source/isaaclab/tu
 Review the [asset notices](ASSET_NOTICES.md) before downloading assets or running
 the tutorial. Asset-specific license files are in [`licenses/`](licenses/).
 **MicroDuck mesh geometry is CC BY-NC-SA 4.0 and has noncommercial restrictions**;
-it is not covered by the tutorial's Apache-2.0 code license. The notices also
-identify bundled payloads whose separate license terms need confirmation.
+it is not covered by the tutorial's Apache-2.0 code license.
 
 Linux x86-64 or Windows 11, Python 3.12, Git LFS, an NVIDIA GPU with a CUDA 13-compatible driver, and `uv`.
 
@@ -246,8 +245,8 @@ for Isaac Lab-derived Microduck code. See the
 for the source mapping.
 
 External assets, model weights, and proprietary NVIDIA products retain their own
-licenses and terms. See [ASSET_NOTICES.md](ASSET_NOTICES.md) for the inventory,
-per-asset license files, attribution, and unresolved payload terms.
+licenses and terms. See [ASSET_NOTICES.md](ASSET_NOTICES.md) for the USD asset
+inventory, per-asset license files, and attribution.
 
 ### MicroDuck geometry
 
