@@ -1,14 +1,16 @@
 """Offline checks of real-robot preprocessing and feedback command semantics."""
 
+import hashlib
+import json
+import sys
+from pathlib import Path
 from types import SimpleNamespace
 
 import numpy as np
 import pytest
 import torch
 
-pytest.importorskip("cv2")
-
-from isaaclab_tutorial.utils.deploy import JOINTS, JointMap, VisualPolicy, require_start_pose  # noqa: E402
+from isaaclab_tutorial.utils.deploy import JOINTS, JointMap, VisualPolicy, main, require_start_pose
 
 
 def mapping():
@@ -49,6 +51,7 @@ def policy(shoulder_scale=0.033):
 
 @pytest.mark.parametrize("shoulder_scale", [0.033, 0.04])
 def test_image_history_proprioception_and_feedback_targets(shoulder_scale):
+    pytest.importorskip("cv2")
     p = policy(shoulder_scale)
     q = np.zeros(6)
     p.infer(np.full((480, 640, 3), 255, np.uint8), q, q, q)
@@ -76,6 +79,7 @@ def test_joint_mapping_roundtrip_negative_direction_and_limits():
 
 
 def test_rejects_wrong_camera_shape_and_nonfinite_actor_output():
+    pytest.importorskip("cv2")
     p = policy()
     q = np.zeros(6)
     with pytest.raises(ValueError, match="aspect ratio"):
@@ -137,3 +141,32 @@ def test_diagnostic_hold_failure_releases_torque(operation):
     with pytest.raises(RuntimeError, match="Bus failed"):
         finish_motor_control(robot, hold=True)
     robot.bus.disconnect.assert_called_once_with(disable_torque=True)
+
+
+@pytest.mark.parametrize(
+    ("case", "error"),
+    [
+        ("missing", "requires --joint-map-sha256"),
+        ("changed", "does not match"),
+        ("unverified", "physically verified"),
+        ("matching", "requires --start-pose"),
+    ],
+)
+def test_execute_checks_the_recorded_joint_map_before_connecting(tmp_path, monkeypatch, capsys, case, error):
+    data = json.loads((Path(__file__).parents[1] / "config/so101_joint_map.example.json").read_text())
+    data.update(verified=case != "unverified", calibration_sha256="a" * 64)
+    path = tmp_path / "map.json"
+    path.write_text(json.dumps(data))
+    digest = hashlib.sha256(path.read_bytes()).hexdigest()
+    if case == "changed":
+        data["joints"]["shoulder_pan"]["offset"] += 0.1
+        path.write_text(json.dumps(data))
+
+    argv = ["deploy.py", "--bundle", "bundle.yaml", "--port", "unused", "--joint-map", str(path), "--execute"]
+    if case != "missing":
+        argv.extend(["--joint-map-sha256", digest])
+    monkeypatch.setattr(sys, "argv", argv)
+    with pytest.raises(SystemExit) as exc:
+        main()
+    assert exc.value.code == 2
+    assert error in capsys.readouterr().err

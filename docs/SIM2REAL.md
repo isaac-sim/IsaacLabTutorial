@@ -125,6 +125,11 @@ uv run --script src/isaaclab_tutorial/utils/inspect_so101.py --joint-map "$SO101
      Linkage shape, jaw opening and camera orientation should all match.
    - If the numbers match but the shape does not, fix the map. Never set `verified` just to get past a check.
 
+After the physical checks, set `verified` to `true` and run `sha256sum "$SO101_JOINT_MAP"` once.
+Save the digest separately in a trusted operator record. Set `SO101_JOINT_MAP_SHA256` from that record
+when deploying. Never compute it from the map at launch or use a digest supplied alongside a downloaded map.
+Repeat verification after any edit or recalibration.
+
 ## 5. Home pose
 
 `config/so101_start_pose.json` holds the training home pose. It contains six simulation-radian values in the
@@ -185,9 +190,8 @@ actions are not meaningful, because their target comes from stale goal registers
 
 **Supervised motion:**
 1. Home the arm (section 5) and reset the objects.
-2. Run the same command with `--duration 5 --execute`.
-3. If the approach looks right, home again, reset the objects and run `--duration 30 --execute`, the sim2real
-   episode length.
+2. Run the same command with `--duration 5 --joint-map-sha256 "$SO101_JOINT_MAP_SHA256" --execute`.
+3. If the approach looks right, home again, reset the objects and repeat step 2 with `--duration 30`.
 
 Stop the run yourself once the vial is placed; there is no success detector. Every run must start from home
 with fresh image and action history.
@@ -195,6 +199,7 @@ with fresh image and action history.
 | Flag | Effect |
 | --- | --- |
 | `--execute` | Sends motor commands. Requires `verified: true`, a `calibration_sha256`, and `--start-pose`. Before enabling torque it checks the calibration hash, joint limits and start pose, then seeds each motor goal with its current position. |
+| `--joint-map-sha256 HEX` | Required with `--execute`. Checks the exact map file against the recorded digest. |
 | `--start-pose FILE` | Required with `--execute`; refuses to start unless every joint is within `tolerance_rad` of home. |
 | `--trace NEW.npz` | Saves the 120 Hz measured/target/action trace and the policy-resolution RGB frames, including on Ctrl+C. The file must not already exist. |
 | `--hold-at-end` | After a *normal* timeout, keeps torque on and holds the measured pose. Errors and Ctrl+C still release torque. |

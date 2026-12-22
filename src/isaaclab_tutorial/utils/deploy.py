@@ -12,7 +12,7 @@
 """Run an explicit visual LEAPP bundle through LeRobot's SO-101 interface.
 
 The default mode reads sensors and reports actions without motor writes. Supply a
-verified joint map and --execute to command the robot. Camera acquisition runs
+verified joint map, its recorded SHA-256 and --execute to command the robot. Camera acquisition runs
 independently of the 120 Hz joint-feedback loop.
 """
 
@@ -211,6 +211,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--bundle", type=Path, required=True, help="LEAPP YAML with adjacent contract.json")
     parser.add_argument("--joint-map", type=Path, required=True)
+    parser.add_argument("--joint-map-sha256", help="SHA-256 recorded separately after physical verification")
     parser.add_argument("--port", required=True)
     parser.add_argument("--camera", default="/dev/video0")
     parser.add_argument("--id", default="wowrobo_follower")
@@ -236,7 +237,12 @@ def main():
         args.trace.parent.mkdir(parents=True, exist_ok=True)
         if args.trace.exists():
             parser.error("trace already exists; choose a new filename")
-    map_data = json.loads(args.joint_map.read_text())
+    if args.execute and not args.joint_map_sha256:
+        parser.error("--execute requires --joint-map-sha256")
+    map_bytes = args.joint_map.read_bytes()
+    if args.joint_map_sha256 is not None and hashlib.sha256(map_bytes).hexdigest() != args.joint_map_sha256.lower():
+        parser.error("Joint map does not match the recorded SHA-256")
+    map_data = json.loads(map_bytes)
     mapping = JointMap(map_data)
     start_pose = json.loads(args.start_pose.read_text()) if args.start_pose else None
     if args.execute and not mapping.verified:

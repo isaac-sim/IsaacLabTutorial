@@ -15,7 +15,7 @@ if "--video" in sys.argv:
 
 import gymnasium as gym
 import torch
-from evaluate import MetricRecorderCfg, Metrics
+from evaluate import MetricRecorderCfg, Metrics, load_checkpoint
 from rsl_rl.runners import OnPolicyRunner
 
 from isaaclab.app import launch_simulation
@@ -162,7 +162,7 @@ def main():
             log_dir=None,
             device=simulation.device,
         )
-        runner.load(str(args.checkpoint))
+        load_checkpoint(runner, args.checkpoint)
         policy = runner.get_inference_policy(device=simulation.device)
         obs = env.get_observations()
         applied = []
