@@ -18,6 +18,12 @@ placement](https://isaac-sim.github.io/IsaacLab/release/3.1.0/source/isaaclab/tu
 
 ## Setup
 
+Review the [asset notices](ASSET_NOTICES.md) before downloading assets or running
+the tutorial. Asset-specific license files are in [`licenses/`](licenses/).
+**MicroDuck mesh geometry is CC BY-NC-SA 4.0 and has noncommercial restrictions**;
+it is not covered by the tutorial's Apache-2.0 code license. The notices also
+identify bundled payloads whose separate license terms need confirmation.
+
 Linux x86-64 or Windows 11, Python 3.12, Git LFS, an NVIDIA GPU with a CUDA 13-compatible driver, and `uv`.
 
 Install [Git Large File Storage (Git LFS)](https://git-lfs.com/) on the machine
@@ -172,8 +178,8 @@ uv run view-so101-resets --dataset outputs/reset_poses.pt --visualizer newton pr
 > [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/), with
 > attribution, noncommercial, and share-alike requirements. Commercial use requires
 > separate permission. The tutorial's Apache-2.0 and BSD-3-Clause code licenses do
-> not license this geometry. Review the [asset license details](#microduck-geometry)
-> before loading the robot.
+> not license this geometry. Review the [MicroDuck asset notices](ASSET_NOTICES.md#microduck-locomotion)
+> and [full asset license](licenses/microduck-license.txt) before loading the robot.
 
 The Microduck tasks use Newton MJWarp on an NVIDIA GPU. They cover standing
 balance, head control, walking, a stronger foot-slip penalty, and rough
@@ -235,23 +241,15 @@ for Isaac Lab-derived Microduck code. See the
 for the source mapping.
 
 External assets, model weights, and proprietary NVIDIA products retain their own
-licenses and terms.
+licenses and terms. See [ASSET_NOTICES.md](ASSET_NOTICES.md) for the inventory,
+per-asset license files, attribution, and unresolved payload terms.
 
 ### MicroDuck geometry
 
-The MicroDuck robot asset used by this tutorial derives from
-[Pollen Robotics' MicroDuck models](https://github.com/pollen-robotics/microduck_rl).
-Its 3D meshes and converted mesh adaptations are licensed under
-[CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/), with attribution,
-noncommercial, and share-alike requirements. The MJCF robot descriptions, export
-configurations, and Onshape part metadata carry Apache-2.0 terms. See the
-[license distributed with the hosted MicroDuck asset](https://omniverse-content-production.s3-us-west-2.amazonaws.com/Assets/Isaac/6.2/Isaac/IsaacLab/Robots/PollenRobotics/MicroDuck/LICENSE).
-The asset is converted from Pollen Robotics' MJCF model to USD for Isaac Lab;
-converted mesh adaptations retain the CC BY-NC-SA 4.0 terms.
-
-Neither the Apache-2.0 license for tutorial-specific code nor the BSD-3-Clause
-notices for Isaac Lab-derived code replace the mesh geometry's CC BY-NC-SA 4.0
-terms. Preserve Pollen Robotics' attribution and applicable notices, identify
-modifications, and distribute adapted geometry under CC BY-NC-SA 4.0 or a
-compatible license permitted by its terms. Commercial use requires separate
-permission from the applicable rights holders.
+MicroDuck meshes and converted mesh adaptations are licensed by
+[Pollen Robotics](https://github.com/pollen-robotics/microduck_rl) under
+[CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/), with
+attribution, noncommercial, and share-alike requirements. See the
+[central asset notices](ASSET_NOTICES.md#microduck-locomotion) for provenance,
+applicable terms, and the [full asset license](licenses/microduck-license.txt).
+These geometry terms are separate from the Apache-2.0 and BSD-3-Clause code licenses.

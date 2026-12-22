@@ -1,0 +1,19 @@
+MicroDuck tutorial checkpoints
+==============================
+
+Files:
+checkpoints/microduck/balance.pt
+checkpoints/microduck/balance-head.pt
+checkpoints/microduck/walk.pt
+checkpoints/microduck/comparison-baseline.pt
+checkpoints/microduck/comparison-less-slip.pt
+
+These pretrained policy checkpoints are distributed with IsaacLabTutorial via
+Git LFS. The repository does not state a separate license grant specifically
+for these weights. Its README states that model weights retain their own terms.
+The Apache-2.0 Python code license and the MicroDuck geometry's CC BY-NC-SA 4.0
+license do not, by themselves, establish the weights' license.
+
+The release owner must confirm the applicable weight license and training
+provenance before this notice can identify definitive redistribution terms.
+This notice records the unresolved terms; it does not grant a new license.
