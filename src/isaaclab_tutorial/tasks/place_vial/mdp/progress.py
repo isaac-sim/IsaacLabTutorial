@@ -1,3 +1,6 @@
+# Copyright (c) 2026, NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+# SPDX-License-Identifier: Apache-2.0
+
 """Episode-local task milestones with safe partial-reset semantics."""
 
 from collections.abc import Sequence
