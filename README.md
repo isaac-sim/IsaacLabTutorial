@@ -42,7 +42,10 @@ Confirm that `git lfs version` prints a version before cloning.
 Clone the repository, initialize Git LFS for this checkout, and download the
 assets before installing Python dependencies. If you're following the course,
 use its pinned checkout commands, then run the Git LFS initialization and
-asset-download steps for that lesson.
+asset-download steps for that lesson. Download the
+[SO-101 reset dataset](https://omniverse-content-production.s3-us-west-2.amazonaws.com/Assets/Isaac/6.3/Isaac/IsaacLab/PretrainedCheckpoints/IsaacLabTutorial/so101/reset_poses.pt)
+to `src/isaaclab_tutorial/assets/reset_poses.pt` before running `uv run pytest -q`
+or training the SO-101 task.
 
 Every command below is a single line, so it runs unchanged in bash, PowerShell and Command Prompt.
 
@@ -155,9 +158,10 @@ collision-kernel buffer in this scene. Playback already uses deterministic polic
 - Success means the vial is seated upright, released and almost still for ten consecutive control steps.
 
 **Resets**
-- Episodes start from a physics-validated reset dataset (`assets/reset_poses.pt`). It covers eight phases of
+- Episodes start from a physics-validated [reset dataset](https://omniverse-content-production.s3-us-west-2.amazonaws.com/Assets/Isaac/6.3/Isaac/IsaacLab/PretrainedCheckpoints/IsaacLabTutorial/so101/reset_poses.pt)
+  saved to `src/isaaclab_tutorial/assets/reset_poses.pt`. It covers eight phases of
   the task, from the home pose through to release.
-- Training samples all phases; evaluation starts from home. Both verify the tracked file against
+- Training samples all phases; evaluation starts from home. Both verify the downloaded file against
   `RESET_DATASET_SHA256` in `src/isaaclab_tutorial/assets/__init__.py`.
 - For custom training data, set `dataset_path` and `dataset_sha256` in the reset event parameters.
   Record the file SHA-256 after validating the generated poses in a trusted environment.
@@ -182,8 +186,12 @@ uv run view-so101-resets --dataset outputs/reset_poses.pt --visualizer newton pr
 
 The Microduck tasks use Newton MJWarp on an NVIDIA GPU. They cover standing
 balance, head control, walking, a stronger foot-slip penalty, and rough
-terrain. The pretrained policies are in [`checkpoints/microduck/`](checkpoints/microduck/)
-and are downloaded by Git LFS.
+terrain. Download the pretrained policies and save them in `checkpoints/microduck/`:
+[balance](https://omniverse-content-production.s3-us-west-2.amazonaws.com/Assets/Isaac/6.3/Isaac/IsaacLab/PretrainedCheckpoints/IsaacLabTutorial/microduck/balance.pt),
+[head balance](https://omniverse-content-production.s3-us-west-2.amazonaws.com/Assets/Isaac/6.3/Isaac/IsaacLab/PretrainedCheckpoints/IsaacLabTutorial/microduck/balance-head.pt),
+[walking](https://omniverse-content-production.s3-us-west-2.amazonaws.com/Assets/Isaac/6.3/Isaac/IsaacLab/PretrainedCheckpoints/IsaacLabTutorial/microduck/walk.pt),
+[comparison baseline](https://omniverse-content-production.s3-us-west-2.amazonaws.com/Assets/Isaac/6.3/Isaac/IsaacLab/PretrainedCheckpoints/IsaacLabTutorial/microduck/comparison-baseline.pt),
+[comparison with less slip](https://omniverse-content-production.s3-us-west-2.amazonaws.com/Assets/Isaac/6.3/Isaac/IsaacLab/PretrainedCheckpoints/IsaacLabTutorial/microduck/comparison-less-slip.pt).
 
 ### Play a Trained Policy
 
