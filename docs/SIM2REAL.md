@@ -125,6 +125,11 @@ uv run --script src/isaaclab_tutorial/utils/inspect_so101.py --joint-map "$SO101
      Linkage shape, jaw opening and camera orientation should all match.
    - If the numbers match but the shape does not, fix the map. Never set `verified` just to get past a check.
 
+After the physical checks, set `verified` to `true` and run `sha256sum "$SO101_JOINT_MAP"` once.
+Save the digest separately in a trusted operator record. Set `SO101_JOINT_MAP_SHA256` from that record
+when deploying. Never compute it from the map at launch or use a digest supplied alongside a downloaded map.
+Repeat verification after any edit or recalibration.
+
 ## 5. Home pose
 
 `config/so101_start_pose.json` holds the training home pose. It contains six simulation-radian values in the
@@ -133,11 +138,14 @@ plus a tolerance.
 
 `home_so101.py` moves the arm to this pose. It interpolates joint targets and does **not** avoid collisions,
 so clear the rack and vial from the path first. Always preview before executing; the preview makes no motor
-writes:
+writes. For the first supervised home move, review the provisional map and record its SHA-256 separately
+before the preview. Use that recorded digest for homing only. Once you finish the physical checks and set
+`verified`, record the updated digest as described in section 4.
 
 ```bash
 uv run --script src/isaaclab_tutorial/utils/home_so101.py --joint-map "$SO101_JOINT_MAP" --start-pose config/so101_start_pose.json --port "$SO101_FOLLOWER_PORT"
-# then the same command with --execute   (optional: --speed-deg-s 3, at most 10; default 5)
+# Then add --joint-map-sha256 "$SO101_JOINT_MAP_SHA256" --execute
+# Optional speed: --speed-deg-s 3 (at most 10, default 5)
 ```
 
 - **Success:** all joints stay within 2° for 0.5 s. The script prints **Home reached** and the **motors stay
@@ -185,16 +193,16 @@ actions are not meaningful, because their target comes from stale goal registers
 
 **Supervised motion:**
 1. Home the arm (section 5) and reset the objects.
-2. Run the same command with `--duration 5 --execute`.
-3. If the approach looks right, home again, reset the objects and run `--duration 30 --execute`, the sim2real
-   episode length.
+2. Run the same command with `--duration 5 --joint-map-sha256 "$SO101_JOINT_MAP_SHA256" --execute`.
+3. If the approach looks right, home again, reset the objects and repeat step 2 with `--duration 30`.
 
 Stop the run yourself once the vial is placed; there is no success detector. Every run must start from home
 with fresh image and action history.
 
 | Flag | Effect |
 | --- | --- |
-| `--execute` | Sends motor commands. Requires `verified: true`, a `calibration_sha256`, and `--start-pose`. Before enabling torque it checks the calibration hash, joint limits and start pose, then seeds each motor goal with its current position. |
+| `--execute` | Sends motor commands. Requires `verified: true`, a `calibration_sha256`, and `--start-pose`. After policy warmup it checks the joint limits and start pose again and seeds the motor goals from the fresh measurement before enabling torque. |
+| `--joint-map-sha256 HEX` | Required with `--execute`. Checks the exact map file against the recorded digest. |
 | `--start-pose FILE` | Required with `--execute`; refuses to start unless every joint is within `tolerance_rad` of home. |
 | `--trace NEW.npz` | Saves the 120 Hz measured/target/action trace and the policy-resolution RGB frames, including on Ctrl+C. The file must not already exist. |
 | `--hold-at-end` | After a *normal* timeout, keeps torque on and holds the measured pose. Errors and Ctrl+C still release torque. |

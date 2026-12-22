@@ -3,11 +3,13 @@
 from __future__ import annotations
 
 import hashlib
+import io
 import os
 import tempfile
+import zipfile
 from collections.abc import Mapping
 from pathlib import Path
-from typing import Any
+from typing import Any, BinaryIO
 
 import torch
 
@@ -15,6 +17,8 @@ FORMAT = "so101-vial-reset-dataset"
 SCHEMA_VERSION = 2
 # The fixed schema uses 90 bytes per canonical row. Bound copies of expanded tensors.
 _MAX_RESET_ROWS = 1_000_000
+_MAX_METADATA_BYTES = 1 << 20
+_MAX_ARCHIVE_BYTES = 90 * _MAX_RESET_ROWS + _MAX_METADATA_BYTES
 PHASE_NAMES = (
     "approach",
     "pregrasp",
@@ -112,6 +116,52 @@ def _content_digest(states: Mapping[str, torch.Tensor]) -> str:
     return digest.hexdigest()
 
 
+def _validate_metadata(value: Any) -> None:
+    """Keep summaries small and reject tensor values, cycles and excessive nesting."""
+    pending = [(value, 0)]
+    remaining = 10_000
+    while pending:
+        item, depth = pending.pop()
+        if not isinstance(item, (dict, list, tuple)):
+            if not isinstance(item, (str, int, float, bool, type(None))):
+                raise ValueError("Reset metadata must contain only simple values.")
+            continue
+        remaining -= len(item)
+        if depth > 16 or remaining < 0:
+            raise ValueError("Reset metadata exceeds structural limits.")
+        if isinstance(item, dict) and not all(isinstance(key, (str, int)) for key in item):
+            raise ValueError("Invalid reset metadata key.")
+        values = item.values() if isinstance(item, dict) else item
+        pending.extend((child, depth + 1) for child in values)
+
+
+def _check_archive(stream: BinaryIO) -> None:
+    """Bound storage before torch.load materializes any tensors."""
+    if stream.seek(0, os.SEEK_END) > _MAX_ARCHIVE_BYTES:
+        raise ValueError("Reset archive exceeds the size limit.")
+    stream.seek(0)
+    try:
+        with zipfile.ZipFile(stream) as archive:
+            members = archive.infolist()
+            if len(members) > len(STATE_SHAPES) + 16 or len(set(archive.namelist())) != len(members):
+                raise ValueError("Unexpected reset archive entries.")
+            storage_count = metadata_bytes = 0
+            for member in members:
+                if member.compress_type != zipfile.ZIP_STORED or member.file_size != member.compress_size:
+                    raise ValueError("Compressed reset archive entries are not supported.")
+                if member.filename.partition("/")[2].startswith("data/"):
+                    storage_count += 1
+                else:
+                    metadata_bytes += member.file_size
+            if storage_count > len(STATE_SHAPES) or metadata_bytes > _MAX_METADATA_BYTES:
+                raise ValueError("Reset archive exceeds storage or metadata limits.")
+            if sum(member.file_size for member in members) > _MAX_ARCHIVE_BYTES:
+                raise ValueError("Reset archive exceeds the size limit.")
+    except zipfile.BadZipFile as exc:
+        raise ValueError("Expected a torch.save ZIP reset archive.") from exc
+    stream.seek(0)
+
+
 def save_reset_dataset(
     path: str | Path,
     states: Mapping[str, Any],
@@ -122,6 +172,7 @@ def save_reset_dataset(
     """Validate and save one reset artifact."""
     if not isinstance(generator, dict) or not isinstance(validation, dict):
         raise ValueError("Reset artifact generator and validation metadata must be dictionaries.")
+    _validate_metadata({"generator": generator, "validation": validation})
     canonical = _canonical_states(states)
     row_count = validate_reset_states(canonical)
     artifact = {
@@ -142,6 +193,8 @@ def save_reset_dataset(
         with tempfile.NamedTemporaryFile(dir=output.parent, prefix=f".{output.name}.", delete=False) as file:
             temporary = Path(file.name)
         torch.save(artifact, temporary)
+        with temporary.open("rb") as stream:
+            _check_archive(stream)
         os.chmod(temporary, mode)
         os.replace(temporary, output)
     finally:
@@ -150,14 +203,23 @@ def save_reset_dataset(
     return artifact
 
 
-def load_reset_dataset(path: str | Path, device: str | torch.device = "cpu") -> dict[str, Any]:
+def load_reset_dataset(
+    path: str | Path, device: str | torch.device = "cpu", *, expected_sha256: str | None = None
+) -> dict[str, Any]:
     """Load and validate one reset artifact."""
     source = Path(path).expanduser().resolve()
     if not source.is_file():
         raise FileNotFoundError(
             f"Reset dataset not found at {source}. Generate it with `uv run generate-so101-resets`."
         )
-    artifact = torch.load(source, map_location="cpu", weights_only=True)
+    # Hash, inspect and deserialize the same bounded snapshot, even if the path is replaced.
+    with source.open("rb") as file:
+        data = file.read(_MAX_ARCHIVE_BYTES + 1)
+    if expected_sha256 is not None and hashlib.sha256(data).hexdigest() != expected_sha256.lower():
+        raise ValueError("Reset dataset SHA-256 does not match the expected digest.")
+    with io.BytesIO(data) as stream:
+        _check_archive(stream)
+        artifact = torch.load(stream, map_location="cpu", weights_only=True)
     if not isinstance(artifact, dict) or artifact.get("format") != FORMAT:
         raise ValueError(f"{source} is not an {FORMAT!r} artifact.")
     if artifact.get("schema_version") != SCHEMA_VERSION:
@@ -167,6 +229,7 @@ def load_reset_dataset(path: str | Path, device: str | torch.device = "cpu") -> 
     for name in ("generator", "validation"):
         if not isinstance(artifact.get(name), dict):
             raise ValueError(f"Reset artifact {name!r} metadata must be a dictionary.")
+    _validate_metadata({name: artifact[name] for name in ("generator", "validation")})
     states = _canonical_states(artifact.get("states"))
     row_count = validate_reset_states(states)
     stored_row_count = artifact.get("row_count")

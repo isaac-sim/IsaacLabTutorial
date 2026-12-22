@@ -152,7 +152,11 @@ collision-kernel buffer in this scene. Playback already uses deterministic polic
 **Resets**
 - Episodes start from a physics-validated reset dataset (`assets/reset_poses.pt`). It covers eight phases of
   the task, from the home pose through to release.
-- Training samples all phases; evaluation starts from home.
+- Training samples all phases; evaluation starts from home. Both verify the tracked file against
+  `RESET_DATASET_SHA256` in `src/isaaclab_tutorial/assets/__init__.py`.
+- For custom training data, set `dataset_path` and `dataset_sha256` in the reset event parameters.
+  Record the file SHA-256 after validating the generated poses in a trusted environment.
+  The acceptance audit requires the original dataset and records its SHA-256 in the output file.
 
 To regenerate or inspect the reset dataset:
 

@@ -10,6 +10,7 @@ import torch
 from isaaclab.managers import EventTermCfg, ManagerTermBase, SceneEntityCfg
 from isaaclab.utils.math import combine_frame_transforms, quat_from_euler_xyz, quat_mul, subtract_frame_transforms
 
+from isaaclab_tutorial.assets import RESET_DATASET_SHA256
 from isaaclab_tutorial.tasks.place_vial.reset.dataset import load_reset_dataset
 
 from .geometry import tabletop_vial_overlaps_rack
@@ -52,7 +53,15 @@ class ResetFromDataset(ManagerTermBase):
 
     def __init__(self, cfg: EventTermCfg, env: ManagerBasedRLEnv):
         super().__init__(cfg, env)
-        self.states = load_reset_dataset(cfg.params["dataset_path"], device=env.device)["states"]
+        digest = cfg.params.get("dataset_sha256", RESET_DATASET_SHA256)
+        if not isinstance(digest, str) or not digest:
+            raise ValueError("A trusted reset dataset SHA-256 is required.")
+        artifact = load_reset_dataset(cfg.params["dataset_path"], device=env.device, expected_sha256=digest)
+        self.states = artifact["states"]
+        home = self.states["phase"] == 0
+        if (home & (self.states["grasped"] | self.states["lifted"])).any():
+            raise ValueError("Home resets must start without grasp or lift credit.")
+        env._so101_reset_dataset_sha256 = digest.lower()
         self.row_weights = phase_balanced_row_weights(self.states["phase"], cfg.params["phase_weights"])
         self.sequential_rows = self.row_weights.nonzero().flatten()
         self.cursor = 0
@@ -70,6 +79,7 @@ class ResetFromDataset(ManagerTermBase):
         home_rack_position_noise: float = 0.0,
         home_rack_yaw_noise: float = 0.0,
         support_height_range: tuple[float, float] = (0.0, 0.0),
+        dataset_sha256: str = RESET_DATASET_SHA256,
     ) -> None:
         ids = _ids(env, env_ids)
         n = len(ids)
